@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Revenue Leakage Intelligence — Pilot</title>
+<style>
+:root{color-scheme:light;--ink:#17212b;--muted:#65717d;--line:#dce2e8;--bg:#f4f6f8;--accent:#254e70}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+header{background:#132a3a;color:white;padding:24px max(20px,calc((100vw - 1050px)/2))}header p{color:#cfdae2;margin:4px 0}
+main{max-width:1050px;margin:24px auto;padding:0 18px 40px}.panel{background:white;border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}button{background:var(--accent);color:white;border:0;border-radius:8px;padding:10px 14px;cursor:pointer;font-weight:650}
+button.secondary{background:white;color:var(--accent);border:1px solid var(--line)}.muted{color:var(--muted)}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.metric{border:1px solid var(--line);border-radius:10px;padding:14px}.metric small{color:var(--muted);display:block}.metric strong{font-size:24px;display:block;margin-top:5px}
+.finding{border:1px solid #e2c58b;background:#fffaf0;border-radius:10px;padding:16px;margin-top:12px}.pill{display:inline-block;font-size:12px;border-radius:20px;padding:3px 8px;background:#f3e4bf;color:#65460c;font-weight:700}
+table{width:100%;border-collapse:collapse;margin-top:12px}th,td{text-align:left;padding:9px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-size:12px;text-transform:uppercase}
+@media(max-width:650px){.metrics{grid-template-columns:1fr}table{font-size:13px}}
+</style></head><body>
+<header><h1 style="margin:0">Revenue Leakage Intelligence</h1><p>Pilot 0.1 · Deterministic reconciliation with traceable evidence</p></header>
+<main>
+<section class="panel"><h2 style="margin-top:0">Run an investigation</h2>
+<p class="muted">Run the included sample or upload sales and promotion-policy CSVs. Findings are discrepancies for review, not confirmed losses.</p>
+<div class="row"><button id="demo">Run demo investigation</button>
+<label>Sales CSV <input id="sales" type="file" accept=".csv"></label>
+<label>Promotion policies CSV <input id="promos" type="file" accept=".csv"></label>
+<button id="upload" class="secondary">Investigate uploaded files</button></div><p id="message" role="status" class="muted">Ready.</p></section>
+<section id="results" hidden><div class="metrics">
+<div class="metric"><small>Sales lines processed</small><strong id="lines">—</strong></div>
+<div class="metric"><small>Findings requiring review</small><strong id="count">—</strong></div>
+<div class="metric"><small>Potential difference</small><strong id="amount">—</strong></div></div>
+<section class="panel" style="margin-top:16px"><h2>Findings</h2><div id="findings"></div></section>
+<section class="panel"><h2>Connected source records</h2><p class="muted">Each finding links back to the sales line and applicable promotion policy.</p><div id="records"></div></section></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const cash=(v,c)=>`${c} ${Number(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
+function render(d){
+$("results").hidden=false;$("lines").textContent=d.summary.sales_lines_processed;$("count").textContent=d.summary.findings_count;
+const totals=Object.entries(d.summary.potential_difference_by_currency);$("amount").textContent=totals.length?totals.map(([c,v])=>cash(v,c)).join(" · "):"0.00";
+const fs=$("findings");fs.replaceChildren();
+if(!d.findings.length)fs.append(node("p","No policy-discount discrepancies found."));
+for(const f of d.findings){const card=node("article",undefined,"finding"),r=node("div",undefined,"row");r.append(node("span","Requires review","pill"),node("strong",f.finding_id));card.append(r,node("h3",f.title),node("p",f.summary));
+const t=document.createElement("table"),b=document.createElement("tbody");
+const rows=[["Potential difference",cash(f.potential_difference,f.currency)],["Expected net revenue",cash(f.expected_net_revenue,f.currency)],["Recorded net revenue",cash(f.recorded_net_revenue,f.currency)],["Rule",`${f.rule_id} · ${f.rule_version}`],["Calculation",`Gross ${f.calculation.gross_amount}; policy limit ${f.calculation.max_discount_pct}%; recorded discount ${f.calculation.recorded_discount_pct}%`],["Evidence",f.evidence.map(e=>`${e.type}: ${e.id} (${e.file}, row ${e.row})`).join(" · ")]];
+for(const [k,v] of rows){const tr=document.createElement("tr");tr.append(node("th",k),node("td",v));b.append(tr)}t.append(b);card.append(t,node("p",f.caveat,"muted"));fs.append(card)}
+const records=$("records");records.replaceChildren();const t=document.createElement("table"),h=document.createElement("thead"),hr=document.createElement("tr");
+["Record","Relationship","Source","Details"].forEach(x=>hr.append(node("th",x)));h.append(hr);t.append(h);const b=document.createElement("tbody");
+for(const f of d.findings){const se=f.evidence.find(e=>e.type==="sales_line"),line=d.sales_lines.find(x=>x.line_id===se.id),p=d.promotion_policies.find(x=>x.promotion_id===line.promotion_id);
+for(const vals of [[line.line_id,"Sales line → Finding",`${line.source.file}, row ${line.source.row}`,`Order ${line.order_id}; product ${line.product_id}; recorded net ${cash(line.recorded_net_revenue,line.currency)}`],[p.promotion_id,"Promotion policy → Sales line",`${p.source.file}, row ${p.source.row}`,`Maximum discount ${p.max_discount_pct}%; valid ${p.valid_from} to ${p.valid_to}`]]){const tr=document.createElement("tr");vals.forEach(v=>tr.append(node("td",v)));b.append(tr)}}
+t.append(b);records.append(t)}
+async function run(url,opts){$("message").textContent="Investigating…";try{const r=await fetch(url,opts),d=await r.json();if(!r.ok)throw Error(d.detail||"Investigation failed");render(d);$("message").textContent="Investigation complete."}catch(e){$("message").textContent=`Could not run investigation: ${e.message}`}}
+$("demo").addEventListener("click",()=>run("/api/demo"));
+$("upload").addEventListener("click",()=>{const s=$("sales").files[0],p=$("promos").files[0];if(!s||!p){$("message").textContent="Choose both CSV files first.";return}const f=new FormData();f.append("sales_file",s);f.append("promotions_file",p);run("/api/investigate",{method:"POST",body:f})});
+</script></body></html>
