@@ -116,3 +116,22 @@ def test_config_roundtrip_and_hash_stable():
     again = SimConfig.from_dict(d)
     assert again == SMALL
     assert again.sha256() == SMALL.sha256()
+
+
+def test_in_stock_fraction_does_not_reveal_true_demand_exactly():
+    """Regression: sold / in_stock_fraction must be a noisy estimate of demand, not exact."""
+    r = simulate(SMALL)
+    o, t = r.observations, r.truth
+    m = ((t["true_lost_units"] > 0) & (o["units_sold"] > 0)).to_numpy()
+    assert m.sum() > 20
+    recovered = o["units_sold"].to_numpy()[m] / o["in_stock_fraction"].to_numpy()[m]
+    err = np.abs(recovered - t["true_demand"].to_numpy()[m])
+    assert (err > 1e-6).mean() > 0.9
+
+
+def test_in_stock_fraction_valid_range_and_zero_stock_days():
+    r = simulate(SMALL)
+    frac = r.truth["true_in_stock_fraction"].to_numpy()
+    assert ((frac >= 0) & (frac <= 1)).all()
+    sold_zero_and_lost = ((r.observations["units_sold"] == 0) & (r.truth["true_lost_units"] > 0)).to_numpy()
+    assert (frac[sold_zero_and_lost] == 0.0).all()

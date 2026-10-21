@@ -86,6 +86,8 @@ def simulate(cfg: SimConfig) -> SimulationResult:
     order_up_to = np.ceil(believed_rate * cover_days).astype(np.int64)  # [S, K]
     offset = rng.integers(0, inv.review_period_days, size=(S, K))
     failure_draw = rng.random((S, K, T)) < inv.supply_failure_prob
+    # separate stream for intra-day sell-out timing, so it never shifts the draws above
+    rng_time = np.random.default_rng(np.random.SeedSequence(cfg.seed).spawn(1)[0])
 
     # ---- day-by-day dynamics ---------------------------------------------
     L, R, delay = inv.lead_time_days, inv.review_period_days, inv.failure_delay_days
@@ -111,9 +113,17 @@ def simulate(cfg: SimConfig) -> SimulationResult:
         sold[:, :, t] = s_t
         end_stock[:, :, t] = end
         received[:, :, t] = arr
-        # fraction of the day in stock, assuming demand arrives uniformly over the day
-        with np.errstate(divide="ignore", invalid="ignore"):
-            in_stock_frac[:, :, t] = np.where(d <= start, 1.0, start / np.maximum(d, 1))
+        # Fraction of the day in stock. Demand arrivals are uniform over the day, so the
+        # moment stock runs out is the `start`-th of `d` uniform arrival times, which is
+        # Beta(start, d - start + 1). This is a random draw, NOT start/d (that would leak
+        # true demand exactly).
+        frac = np.ones((S, K), dtype=float)
+        censored = d > start
+        has_stock = censored & (start > 0)
+        frac[censored & (start == 0)] = 0.0
+        if has_stock.any():
+            frac[has_stock] = rng_time.beta(start[has_stock], d[has_stock] - start[has_stock] + 1)
+        in_stock_frac[:, :, t] = frac
 
         due = ((t - offset) % R) == 0
         qty = np.where(due, np.maximum(order_up_to - (end + on_order), 0), 0)
