@@ -1,0 +1,9 @@
+# Baseline scenario: small general-retail world with all tier-3 fields.
+# Any omitted option falls back to the default in src/atlas/simulator/config.py.
+seed: 42
+n_stores: 5
+n_skus: 50
+n_days: 365
+start_date: 2025-01-01
+tier: 3
+emit_in_stock_fraction: true
