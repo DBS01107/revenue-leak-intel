@@ -1,4 +1,0 @@
-line_id,order_id,product_id,quantity,unit_price,recorded_discount_pct,promotion_id,transaction_date,currency
-L-1001,O-5001,P-10,100,500,20,PROMO-1,2026-10-10,INR
-L-1002,O-5002,P-11,10,1200,10,PROMO-1,2026-10-12,INR
-L-1003,O-5003,P-12,4,2500,5,PROMO-2,2026-10-13,INR
