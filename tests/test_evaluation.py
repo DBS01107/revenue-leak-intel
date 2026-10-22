@@ -72,7 +72,8 @@ def test_bias_shrinks_along_the_ablation_ladder_in_this_simulator():
     reduce the (negative) bias in total lost units, and the conditional oracle, which has the
     right model class, should be close to unbiased."""
     cfg = SimConfig(seed=0, n_stores=5, n_skus=50, n_days=365)
-    s = summarize(run_experiment(cfg, seeds=[0, 1, 2]))
+    ladder = ("naive_all", "drop_censored", "censored_cond", "covariate_cond")
+    s = summarize(run_experiment(cfg, seeds=[0, 1, 2], methods=ladder))
     b = s["units_bias_pct_mean"]
     assert b["naive_all"] < b["drop_censored"] < b["censored_cond"] < b["covariate_cond"] < 0
     assert abs(b[ORACLE_COND]) < 3.0
@@ -81,5 +82,14 @@ def test_bias_shrinks_along_the_ablation_ladder_in_this_simulator():
 
 def test_sell_out_timing_does_not_hurt_row_level_accuracy():
     cfg = SimConfig(seed=0, n_stores=5, n_skus=50, n_days=365)
-    s = summarize(run_experiment(cfg, seeds=[0, 1, 2]))
+    s = summarize(run_experiment(cfg, seeds=[0, 1, 2], methods=("covariate_cond", "fraction_aware")))
     assert s.loc["fraction_aware", "row_wape_mean"] <= s.loc["covariate_cond", "row_wape_mean"] + 0.01
+
+
+def test_em_changes_the_sign_of_the_bias_in_this_simulator():
+    """Documents a finding (not a desired property): the EM variants overshoot instead of
+    converging to zero bias, so they are not a clear improvement over covariate_cond."""
+    cfg = SimConfig(seed=0, n_stores=5, n_skus=50, n_days=365)
+    both = ("covariate_cond", "covariate_em")
+    b = summarize(run_experiment(cfg, seeds=[0, 1, 2], methods=both))["units_bias_pct_mean"]
+    assert b["covariate_cond"] < 0 < b["covariate_em"]

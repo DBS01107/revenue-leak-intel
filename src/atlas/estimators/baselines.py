@@ -14,6 +14,15 @@ Methods form an ablation ladder; each adds one idea to the previous one:
   covariate_cond   + weekday and promo adjustment of expected demand
   fraction_aware   + sell-out timing (in_stock_fraction) via a Bayesian update (needs the
                    optional tier-2 field; assumes uniform intra-day arrivals)
+  covariate_em     covariate_cond, but the demand level is re-estimated with the censored
+                   days' expected demand filled in, iterated (EM-style) so that flagged,
+                   high-demand days no longer drag the baseline down
+  fraction_em      covariate_em + sell-out timing
+
+Status of the EM methods: EXPERIMENTAL. In the simulator they flip the sign of the
+remaining bias (about -5% to about +5%) instead of removing it, because the window-based
+level model itself runs about 4% high on flagged days even when fitted to complete true
+demand. They are kept for research (see docs) but are not recommended as the default.
 
 The first two compute lost = max(expected - sold, 0); the last three use the conditional
 expectation and also return a posterior sd (est_lost_sd) for uncertainty work.
@@ -24,6 +33,8 @@ at close with no unmet demand; revenue only (no margin yet).
 """
 
 from __future__ import annotations
+
+from collections.abc import Callable
 
 import numpy as np
 import pandas as pd
@@ -37,7 +48,13 @@ METHODS: tuple[str, ...] = (
     "censored_cond",
     "covariate_cond",
     "fraction_aware",
+    "covariate_em",
+    "fraction_em",
 )
+
+EM_METHODS: tuple[str, ...] = ("covariate_em", "fraction_em")
+EM_MAX_ITER = 5
+EM_TOL = 5e-3
 
 
 def detect_stockouts(on_hand_end_of_day: np.ndarray) -> np.ndarray:
@@ -74,6 +91,18 @@ def window_rate(values: np.ndarray, include: np.ndarray, half_window: int) -> np
     return np.where(np.isnan(local), fallback, local)
 
 
+def _covariate_fitter(
+    discount: np.ndarray, dow: np.ndarray, half_window: int
+) -> Callable[[np.ndarray, np.ndarray], np.ndarray]:
+    """Closure: (values, flagged) -> covariate-adjusted expected demand [N, T]."""
+    from atlas.estimators.covariates import fit_covariate_model  # lazy: avoids a cycle
+
+    def fit(values: np.ndarray, flags: np.ndarray) -> np.ndarray:
+        return fit_covariate_model(values, flags, discount, dow, half_window).mu
+
+    return fit
+
+
 def estimate_lost_sales(
     obs: pd.DataFrame,
     method: str,
@@ -87,9 +116,9 @@ def estimate_lost_sales(
         raise ValueError(f"unknown method {method!r}; choose from {METHODS}")
     if "on_hand_end_of_day" not in obs.columns:
         raise ValueError("estimators need tier >= 2 data (on_hand_end_of_day is missing)")
-    use_frac = method == "fraction_aware"
+    use_frac = method in ("fraction_aware", "fraction_em")
     if use_frac and "in_stock_fraction" not in obs.columns:
-        raise ValueError("fraction_aware needs the optional in_stock_fraction column")
+        raise ValueError(f"{method} needs the optional in_stock_fraction column")
 
     cols = ["units_sold", "on_hand_end_of_day", "list_price", "discount_pct"]
     if use_frac:
@@ -100,15 +129,15 @@ def estimate_lost_sales(
     flagged = detect_stockouts(panel.arrays["on_hand_end_of_day"])
     dow = panel.dates.dayofweek.to_numpy()
 
+    fitter: Callable[[np.ndarray, np.ndarray], np.ndarray] | None = None
     if method in ("naive_all", "drop_censored"):
         include = np.ones_like(flagged, dtype=bool) if method == "naive_all" else ~flagged
         mu = window_rate(sold, include, half_window)
     elif method == "censored_cond":
         mu = window_rate(sold, ~flagged, half_window)
     else:
-        from atlas.estimators.covariates import fit_covariate_model
-
-        mu = fit_covariate_model(sold, flagged, discount, dow, half_window).mu
+        fitter = _covariate_fitter(discount, dow, half_window)
+        mu = fitter(sold, flagged)
 
     est_lost = np.zeros_like(sold)
     est_sd = np.zeros_like(sold)
@@ -116,10 +145,24 @@ def estimate_lost_sales(
     if method in ("naive_all", "drop_censored"):
         est_lost = np.where(flagged, np.maximum(mu - sold, 0.0), 0.0)
     else:
-        k = k_dispersion if k_dispersion is not None else estimate_dispersion(sold, mu, ~flagged)
         idx = np.nonzero(flagged)
         frac = panel.arrays["in_stock_fraction"].astype(float)[idx] if use_frac else None
-        mean, sd = conditional_lost(sold[idx], mu[idx], k, frac)
+        n_iter = EM_MAX_ITER if method in EM_METHODS else 0
+        for it in range(n_iter + 1):
+            k = k_dispersion if k_dispersion is not None else estimate_dispersion(sold, mu, ~flagged)
+            mean, sd = conditional_lost(sold[idx], mu[idx], k, frac)
+            if it == n_iter:
+                break
+            # E-step: fill censored days with expected demand; M-step: refit on "complete" data
+            filled = sold.copy()
+            filled[idx] = sold[idx] + mean
+            new_mu = fitter(filled, np.zeros_like(flagged))
+            rel = np.abs(new_mu[idx] - mu[idx]) / np.maximum(mu[idx], 1e-9)
+            change = float(rel.max()) if rel.size else 0.0
+            mu = new_mu
+            if change < EM_TOL:
+                mean, sd = conditional_lost(sold[idx], mu[idx], k, frac)
+                break
         est_lost[idx], est_sd[idx] = mean, sd
         if use_frac:  # timing says stock lasted the whole day => not a loss event
             out_flag = flagged & (panel.arrays["in_stock_fraction"].astype(float) < 1.0)

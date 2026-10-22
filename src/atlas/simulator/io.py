@@ -37,7 +37,7 @@ def write_run(result: SimulationResult, out_dir: str | Path) -> Path:
         "pandas_version": pd.__version__,
         "config_sha256": result.config.sha256(),
         "seed": result.config.seed,
-        "rows": int(len(result.observations)),
+        "rows": len(result.observations),
         "stockout_day_rate": float((t["true_lost_units"] > 0).mean()),
         "total_true_lost_units": int(t["true_lost_units"].sum()),
         "total_true_lost_revenue": float(t["true_lost_revenue"].sum()),

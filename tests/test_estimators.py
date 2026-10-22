@@ -98,13 +98,27 @@ def test_estimators_do_not_touch_ground_truth():
         assert "truth" not in text.replace("ground truth", ""), path.name
 
 
-def test_fraction_aware_requires_fraction_column():
+@pytest.mark.parametrize("method", ["fraction_aware", "fraction_em"])
+def test_fraction_methods_require_fraction_column(method):
     obs = simulate(dataclasses.replace(CFG, emit_in_stock_fraction=False)).observations
     with pytest.raises(ValueError):
-        estimate_lost_sales(obs, "fraction_aware")
+        estimate_lost_sales(obs, method)
 
 
-@pytest.mark.parametrize("method", ["censored_cond", "covariate_cond", "fraction_aware"])
+def test_em_raises_the_demand_level_on_censored_days():
+    """Filling censored days with expected demand must lift the level there, not lower it."""
+    obs = simulate(CFG).observations
+    base = estimate_lost_sales(obs, "covariate_cond")
+    em = estimate_lost_sales(obs, "covariate_em")
+    flagged = base["flagged"].to_numpy()
+    assert em["est_demand"].to_numpy()[flagged].mean() > base["est_demand"].to_numpy()[flagged].mean()
+    assert (em["est_lost_units"] >= 0).all()
+
+
+@pytest.mark.parametrize(
+    "method",
+    ["censored_cond", "covariate_cond", "fraction_aware", "covariate_em", "fraction_em"],
+)
 def test_conditional_methods_return_sane_uncertainty(method):
     obs = simulate(CFG).observations
     est = estimate_lost_sales(obs, method)

@@ -24,7 +24,10 @@ ORACLE_COND = "oracle_conditional"  # true mean and true dispersion + conditiona
 
 
 def run_one(
-    cfg: SimConfig, half_window: int = 28, k_dispersion: float | None = None
+    cfg: SimConfig,
+    half_window: int = 28,
+    k_dispersion: float | None = None,
+    methods: tuple[str, ...] | None = None,
 ) -> pd.DataFrame:
     """One simulated world -> one row of metrics per estimator (plus the oracle)."""
     if cfg.tier < 2:
@@ -34,8 +37,13 @@ def run_one(
     validate_observations(obs, tier=cfg.tier).raise_if_errors()
 
     rows = []
-    methods = [m for m in METHODS if m != "fraction_aware" or "in_stock_fraction" in obs.columns]
-    for method in methods:
+    needs_frac = ("fraction_aware", "fraction_em")
+    wanted = METHODS if methods is None else methods
+    unknown = set(wanted) - set(METHODS)
+    if unknown:
+        raise ValueError(f"unknown methods: {sorted(unknown)}")
+    chosen = [m for m in wanted if m not in needs_frac or "in_stock_fraction" in obs.columns]
+    for method in chosen:
         est = estimate_lost_sales(obs, method, half_window, k_dispersion)
         rows.append({"estimator": method, **evaluate(est, truth)})
 
@@ -72,12 +80,16 @@ def run_one(
 
 
 def run_experiment(
-    cfg: SimConfig, seeds: list[int], half_window: int = 28, k_dispersion: float | None = None
+    cfg: SimConfig,
+    seeds: list[int],
+    half_window: int = 28,
+    k_dispersion: float | None = None,
+    methods: tuple[str, ...] | None = None,
 ) -> pd.DataFrame:
     frames = []
     for s in seeds:
         log.info("seed %d", s)
-        frames.append(run_one(dataclasses.replace(cfg, seed=s), half_window, k_dispersion))
+        frames.append(run_one(dataclasses.replace(cfg, seed=s), half_window, k_dispersion, methods))
     return pd.concat(frames, ignore_index=True)
 
 

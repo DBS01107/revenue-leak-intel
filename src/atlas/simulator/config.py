@@ -105,7 +105,7 @@ class SimConfig:
 
     # ---- (de)serialization -------------------------------------------------
     @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> "SimConfig":
+    def from_dict(cls, data: dict[str, Any]) -> SimConfig:
         data = dict(data)
         nested = {
             "demand": DemandConfig,
@@ -121,7 +121,7 @@ class SimConfig:
         return _build(cls, data)
 
     @classmethod
-    def from_yaml(cls, path: str | Path) -> "SimConfig":
+    def from_yaml(cls, path: str | Path) -> SimConfig:
         with open(path, "r", encoding="utf-8") as fh:
             raw = yaml.safe_load(fh) or {}
         return cls.from_dict(raw)
@@ -141,7 +141,7 @@ def _build(cls: type, data: Any) -> Any:
     if isinstance(data, cls):
         return data
     if not isinstance(data, dict):
-        raise ValueError(f"expected a mapping for {cls.__name__}, got {type(data).__name__}")
+        raise TypeError(f"expected a mapping for {cls.__name__}, got {type(data).__name__}")
     allowed = {f.name for f in dataclasses.fields(cls)}
     unknown = set(data) - allowed
     if unknown:

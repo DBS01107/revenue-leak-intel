@@ -54,7 +54,7 @@ def conditional_lost(
     mu: np.ndarray,
     k: float,
     frac: np.ndarray | None = None,
-    chunk: int = 4000,
+    max_cells: int = 2_000_000,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Posterior mean and sd of lost units for censored store-SKU-days.
 
@@ -64,6 +64,9 @@ def conditional_lost(
         (d == sold is allowed: stock can hit zero with nothing lost)
       * frac >= 1               -> stock lasted all day: lost = 0 exactly
       * frac <= 0 or sold == 0  -> no timing information: prior truncated to d >= sold
+
+    Rows are processed in order of increasing ``mu`` so each batch gets a grid sized for
+    its own rows (a few fast sellers would otherwise inflate the grid for everyone).
     """
     if k <= 0:
         raise ValueError("dispersion k must be > 0")
@@ -76,16 +79,27 @@ def conditional_lost(
         return mean, sd
     f = None if frac is None else np.asarray(frac, dtype=float)
 
-    for lo in range(0, n, chunk):
-        sl = slice(lo, min(lo + chunk, n))
-        s, m = sold[sl], mu[sl]
-        g = _grid_size(m, k)
+    order = np.argsort(mu, kind="stable")
+    lo = 0
+    while lo < n:
+        # grow the batch until the grid for its largest mu would exceed the cell budget
+        g = _grid_size(mu[order[lo : lo + 1]], k)
+        hi = lo + 1
+        while hi < n:
+            g_next = _grid_size(mu[order[hi : hi + 1]], k)
+            if (hi - lo + 1) * g_next > max_cells:
+                break
+            g, hi = g_next, hi + 1
+        rows = order[lo:hi]
+        lo = hi
+
+        s, m = sold[rows], mu[rows]
         j = np.arange(g, dtype=float)[None, :]
         d = s[:, None] + j  # candidate true demand, d >= s
         logw = nb_log_pmf(d, m[:, None], k)
 
         if f is not None:
-            ff = f[sl]
+            ff = f[rows]
             use_timing = (ff > 0) & (ff < 1) & (s >= 1)
             if use_timing.any():
                 su, du, fu = s[use_timing][:, None], d[use_timing], ff[use_timing][:, None]
@@ -94,20 +108,18 @@ def conditional_lost(
                     + (du - su) * np.log1p(-fu)
                     - (lgamma(su) + lgamma(du - su + 1) - lgamma(du + 1))
                 )
-                lw = logw[use_timing] + beta_ll
-                logw[use_timing] = lw
+                logw[use_timing] = logw[use_timing] + beta_ll
 
         logw -= logw.max(axis=1, keepdims=True)
         w = np.exp(logw)
         w /= w.sum(axis=1, keepdims=True)
-        lost = j  # d - s
-        e = (w * lost).sum(axis=1)
-        v = np.maximum((w * lost**2).sum(axis=1) - e**2, 0.0)
+        e = (w * j).sum(axis=1)
+        v = np.maximum((w * j**2).sum(axis=1) - e**2, 0.0)
         if f is not None:
-            not_censored = f[sl] >= 1
+            not_censored = f[rows] >= 1
             e = np.where(not_censored, 0.0, e)
             v = np.where(not_censored, 0.0, v)
-        mean[sl], sd[sl] = e, np.sqrt(v)
+        mean[rows], sd[rows] = e, np.sqrt(v)
     return mean, sd
 
 
