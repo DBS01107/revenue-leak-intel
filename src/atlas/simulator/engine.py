@@ -113,16 +113,18 @@ def simulate(cfg: SimConfig) -> SimulationResult:
         sold[:, :, t] = s_t
         end_stock[:, :, t] = end
         received[:, :, t] = arr
-        # Fraction of the day in stock. Demand arrivals are uniform over the day, so the
-        # moment stock runs out is the `start`-th of `d` uniform arrival times, which is
-        # Beta(start, d - start + 1). This is a random draw, NOT start/d (that would leak
-        # true demand exactly).
+        # Fraction of the day the item was available (an observable, like a stock-out time).
+        #   start == 0            -> out of stock all day: 0, whatever demand did
+        #   d <  start            -> stock lasted to close: 1
+        #   d >= start (start>0)  -> stock ran out when the start-th customer arrived. With d
+        #     uniform arrival times that is Beta(start, d - start + 1), a random draw, NOT
+        #     start/d (which would leak demand). d == start is included: stock hit zero
+        #     but nothing was lost, and the field must not reveal that.
         frac = np.ones((S, K), dtype=float)
-        censored = d > start
-        has_stock = censored & (start > 0)
-        frac[censored & (start == 0)] = 0.0
-        if has_stock.any():
-            frac[has_stock] = rng_time.beta(start[has_stock], d[has_stock] - start[has_stock] + 1)
+        frac[start == 0] = 0.0
+        sells_out = (d >= start) & (start > 0)
+        if sells_out.any():
+            frac[sells_out] = rng_time.beta(start[sells_out], d[sells_out] - start[sells_out] + 1)
         in_stock_frac[:, :, t] = frac
 
         due = ((t - offset) % R) == 0

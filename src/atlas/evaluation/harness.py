@@ -13,15 +13,19 @@ import pandas as pd
 
 from atlas.contract import validate_observations
 from atlas.estimators import METHODS, estimate_lost_sales
+from atlas.estimators.censoring import conditional_lost
 from atlas.evaluation.metrics import evaluate
 from atlas.simulator import SimConfig, simulate
 
 log = logging.getLogger("atlas.evaluation")
 
-ORACLE = "oracle_reference"  # uses truth; an upper-bound reference, NOT a real estimator
+ORACLE = "oracle_reference"  # true expected demand, unconditional: reference, NOT an estimator
+ORACLE_COND = "oracle_conditional"  # true mean and true dispersion + conditional expectation
 
 
-def run_one(cfg: SimConfig, half_window: int = 28) -> pd.DataFrame:
+def run_one(
+    cfg: SimConfig, half_window: int = 28, k_dispersion: float | None = None
+) -> pd.DataFrame:
     """One simulated world -> one row of metrics per estimator (plus the oracle)."""
     if cfg.tier < 2:
         raise ValueError("evaluation needs tier >= 2 data")
@@ -30,8 +34,9 @@ def run_one(cfg: SimConfig, half_window: int = 28) -> pd.DataFrame:
     validate_observations(obs, tier=cfg.tier).raise_if_errors()
 
     rows = []
-    for method in METHODS:
-        est = estimate_lost_sales(obs, method, half_window)
+    methods = [m for m in METHODS if m != "fraction_aware" or "in_stock_fraction" in obs.columns]
+    for method in methods:
+        est = estimate_lost_sales(obs, method, half_window, k_dispersion)
         rows.append({"estimator": method, **evaluate(est, truth)})
 
     # Oracle reference: true expected demand on flagged days, observed prices.
@@ -49,16 +54,30 @@ def run_one(cfg: SimConfig, half_window: int = 28) -> pd.DataFrame:
     oracle = joined[keys + ["flagged"]].assign(est_lost_units=lost, est_lost_revenue=lost * price)
     rows.append({"estimator": ORACLE, **evaluate(oracle, truth)})
 
+    # Oracle with the right model class: true mean + true dispersion, conditional on censoring.
+    idx = np.nonzero(joined["flagged"].to_numpy())[0]
+    cond_lost = np.zeros(len(joined))
+    m_c, _ = conditional_lost(
+        joined["units_sold"].to_numpy()[idx],
+        joined["true_latent_rate"].to_numpy()[idx],
+        cfg.demand.overdispersion_shape,
+    )
+    cond_lost[idx] = m_c
+    oracle_c = joined[keys + ["flagged"]].assign(est_lost_units=cond_lost, est_lost_revenue=cond_lost * price)
+    rows.append({"estimator": ORACLE_COND, **evaluate(oracle_c, truth)})
+
     out = pd.DataFrame(rows)
     out.insert(0, "seed", cfg.seed)
     return out
 
 
-def run_experiment(cfg: SimConfig, seeds: list[int], half_window: int = 28) -> pd.DataFrame:
+def run_experiment(
+    cfg: SimConfig, seeds: list[int], half_window: int = 28, k_dispersion: float | None = None
+) -> pd.DataFrame:
     frames = []
     for s in seeds:
         log.info("seed %d", s)
-        frames.append(run_one(dataclasses.replace(cfg, seed=s), half_window))
+        frames.append(run_one(dataclasses.replace(cfg, seed=s), half_window, k_dispersion))
     return pd.concat(frames, ignore_index=True)
 
 

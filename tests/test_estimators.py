@@ -96,3 +96,26 @@ def test_estimators_do_not_touch_ground_truth():
         assert "atlas.evaluation" not in text, path.name
         assert "true_" not in text, path.name
         assert "truth" not in text.replace("ground truth", ""), path.name
+
+
+def test_fraction_aware_requires_fraction_column():
+    obs = simulate(dataclasses.replace(CFG, emit_in_stock_fraction=False)).observations
+    with pytest.raises(ValueError):
+        estimate_lost_sales(obs, "fraction_aware")
+
+
+@pytest.mark.parametrize("method", ["censored_cond", "covariate_cond", "fraction_aware"])
+def test_conditional_methods_return_sane_uncertainty(method):
+    obs = simulate(CFG).observations
+    est = estimate_lost_sales(obs, method)
+    assert (est["est_lost_sd"] >= 0).all()
+    assert (est.loc[~est["flagged"], "est_lost_units"] == 0).all()
+    assert (est.loc[~est["flagged"], "est_lost_sd"] == 0).all()
+    assert (est.loc[est["flagged"], "est_lost_units"] >= 0).all()
+
+
+def test_dispersion_override_changes_conditional_estimates():
+    obs = simulate(CFG).observations
+    tight = estimate_lost_sales(obs, "censored_cond", k_dispersion=50.0)["est_lost_units"].sum()
+    loose = estimate_lost_sales(obs, "censored_cond", k_dispersion=1.0)["est_lost_units"].sum()
+    assert loose > tight  # heavier-tailed demand => more lost units given the same sales

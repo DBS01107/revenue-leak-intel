@@ -87,10 +87,27 @@ def test_cause_is_none_exactly_when_nothing_was_lost():
     assert (lost == ~none).all()
 
 
-def test_in_stock_fraction_is_one_when_demand_fully_served():
-    t = simulate(SMALL).truth
-    served = t["true_lost_units"] == 0
-    assert np.allclose(t.loc[served, "true_in_stock_fraction"], 1.0)
+def test_in_stock_fraction_semantics():
+    """0 when empty all day; 1 only if stock lasted to close; strictly between otherwise."""
+    r = simulate(SMALL)
+    o = r.observations
+    frac = o["in_stock_fraction"].to_numpy()
+    empty_all_day = ((o["units_sold"] == 0) & (o["on_hand_end_of_day"] == 0)).to_numpy()
+    assert (frac[empty_all_day] == 0.0).all()  # NOT 1.0 just because no one came
+    stock_left = (o["on_hand_end_of_day"] > 0).to_numpy()
+    assert (frac[stock_left] == 1.0).all()
+    assert ((frac[~stock_left & ~empty_all_day] > 0) & (frac[~stock_left & ~empty_all_day] <= 1)).all()
+
+
+def test_fraction_does_not_reveal_whether_demand_exceeded_stock():
+    """Zero-stock-at-close days with and without lost sales must both have fraction < 1."""
+    r = simulate(SMALL)
+    o, t = r.observations, r.truth
+    out_at_close = ((o["on_hand_end_of_day"] == 0) & (o["units_sold"] >= 1)).to_numpy()
+    frac = o["in_stock_fraction"].to_numpy()
+    lost = (t["true_lost_units"] > 0).to_numpy()
+    assert (frac[out_at_close] < 1.0).all()
+    assert (out_at_close & ~lost).sum() > 0  # exact-clear days exist and look the same
 
 
 @pytest.mark.parametrize(
@@ -129,9 +146,6 @@ def test_in_stock_fraction_does_not_reveal_true_demand_exactly():
     assert (err > 1e-6).mean() > 0.9
 
 
-def test_in_stock_fraction_valid_range_and_zero_stock_days():
-    r = simulate(SMALL)
-    frac = r.truth["true_in_stock_fraction"].to_numpy()
+def test_in_stock_fraction_valid_range():
+    frac = simulate(SMALL).truth["true_in_stock_fraction"].to_numpy()
     assert ((frac >= 0) & (frac <= 1)).all()
-    sold_zero_and_lost = ((r.observations["units_sold"] == 0) & (r.truth["true_lost_units"] > 0)).to_numpy()
-    assert (frac[sold_zero_and_lost] == 0.0).all()

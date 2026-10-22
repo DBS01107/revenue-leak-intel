@@ -7,9 +7,16 @@ Shared pipeline:
      not a forecast, so using days on both sides is legitimate.
   3. QUANTIFY: lost units = max(expected demand - units sold, 0) on flagged days, else 0.
 
-Methods differ only in step 2:
-  naive_all      - window mean over all days (ignores censoring)
-  drop_censored  - window mean over unflagged days only
+Methods form an ablation ladder; each adds one idea to the previous one:
+  naive_all        window mean over all days (ignores censoring)
+  drop_censored    window mean over unflagged days only
+  censored_cond    + lost = E[D | D >= sold] - sold under a negative binomial (selection fix)
+  covariate_cond   + weekday and promo adjustment of expected demand
+  fraction_aware   + sell-out timing (in_stock_fraction) via a Bayesian update (needs the
+                   optional tier-2 field; assumes uniform intra-day arrivals)
+
+The first two compute lost = max(expected - sold, 0); the last three use the conditional
+expectation and also return a posterior sd (est_lost_sd) for uncertainty work.
 
 Known limitations (deliberate, to be addressed by later models): no weekday,
 seasonality or promo adjustment; the flag also catches days stock hit exactly zero
@@ -21,9 +28,16 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from atlas.estimators.censoring import conditional_lost, estimate_dispersion
 from atlas.estimators.panel import to_panel
 
-METHODS: tuple[str, ...] = ("naive_all", "drop_censored")
+METHODS: tuple[str, ...] = (
+    "naive_all",
+    "drop_censored",
+    "censored_cond",
+    "covariate_cond",
+    "fraction_aware",
+)
 
 
 def detect_stockouts(on_hand_end_of_day: np.ndarray) -> np.ndarray:
@@ -60,28 +74,63 @@ def window_rate(values: np.ndarray, include: np.ndarray, half_window: int) -> np
     return np.where(np.isnan(local), fallback, local)
 
 
-def estimate_lost_sales(obs: pd.DataFrame, method: str, half_window: int = 28) -> pd.DataFrame:
-    """Return one row per store-SKU-day with est_demand, est_lost_units, est_lost_revenue."""
+def estimate_lost_sales(
+    obs: pd.DataFrame,
+    method: str,
+    half_window: int = 28,
+    k_dispersion: float | None = None,
+) -> pd.DataFrame:
+    """One row per store-SKU-day: est_demand (prior mean), est_lost_units, est_lost_sd,
+    est_lost_revenue, flagged. ``k_dispersion`` overrides the estimated NB size
+    (used for sensitivity analysis)."""
     if method not in METHODS:
         raise ValueError(f"unknown method {method!r}; choose from {METHODS}")
-
-    needed = ["units_sold", "on_hand_end_of_day", "list_price", "discount_pct"]
     if "on_hand_end_of_day" not in obs.columns:
         raise ValueError("estimators need tier >= 2 data (on_hand_end_of_day is missing)")
-    panel = to_panel(obs, needed)
+    use_frac = method == "fraction_aware"
+    if use_frac and "in_stock_fraction" not in obs.columns:
+        raise ValueError("fraction_aware needs the optional in_stock_fraction column")
+
+    cols = ["units_sold", "on_hand_end_of_day", "list_price", "discount_pct"]
+    if use_frac:
+        cols.append("in_stock_fraction")
+    panel = to_panel(obs, cols)
     sold = panel.arrays["units_sold"].astype(float)
+    discount = panel.arrays["discount_pct"].astype(float)
     flagged = detect_stockouts(panel.arrays["on_hand_end_of_day"])
+    dow = panel.dates.dayofweek.to_numpy()
 
-    include = np.ones_like(flagged, dtype=bool) if method == "naive_all" else ~flagged
-    est_demand = window_rate(sold, include, half_window)
-    est_lost = np.where(flagged, np.maximum(est_demand - sold, 0.0), 0.0)
+    if method in ("naive_all", "drop_censored"):
+        include = np.ones_like(flagged, dtype=bool) if method == "naive_all" else ~flagged
+        mu = window_rate(sold, include, half_window)
+    elif method == "censored_cond":
+        mu = window_rate(sold, ~flagged, half_window)
+    else:
+        from atlas.estimators.covariates import fit_covariate_model
 
-    price = panel.arrays["list_price"].astype(float) * (1.0 - panel.arrays["discount_pct"].astype(float))
+        mu = fit_covariate_model(sold, flagged, discount, dow, half_window).mu
+
+    est_lost = np.zeros_like(sold)
+    est_sd = np.zeros_like(sold)
+    out_flag = flagged.copy()
+    if method in ("naive_all", "drop_censored"):
+        est_lost = np.where(flagged, np.maximum(mu - sold, 0.0), 0.0)
+    else:
+        k = k_dispersion if k_dispersion is not None else estimate_dispersion(sold, mu, ~flagged)
+        idx = np.nonzero(flagged)
+        frac = panel.arrays["in_stock_fraction"].astype(float)[idx] if use_frac else None
+        mean, sd = conditional_lost(sold[idx], mu[idx], k, frac)
+        est_lost[idx], est_sd[idx] = mean, sd
+        if use_frac:  # timing says stock lasted the whole day => not a loss event
+            out_flag = flagged & (panel.arrays["in_stock_fraction"].astype(float) < 1.0)
+
+    price = panel.arrays["list_price"].astype(float) * (1.0 - discount)
     return panel.to_long(
         {
-            "flagged": flagged,
-            "est_demand": est_demand,
+            "flagged": out_flag,
+            "est_demand": mu,
             "est_lost_units": est_lost,
+            "est_lost_sd": est_sd,
             "est_lost_revenue": est_lost * price,
         }
     )

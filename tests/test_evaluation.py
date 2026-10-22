@@ -2,7 +2,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from atlas.evaluation import ORACLE, evaluate, run_experiment, run_one, summarize
+from atlas.estimators import METHODS
+from atlas.evaluation import ORACLE, ORACLE_COND, evaluate, run_experiment, run_one, summarize
 from atlas.simulator import SimConfig
 
 KEYS = ["store_id", "sku_id", "date"]
@@ -62,17 +63,23 @@ def test_mismatched_coverage_is_rejected():
 def test_run_one_reports_all_estimators():
     cfg = SimConfig(seed=1, n_stores=3, n_skus=25, n_days=150)
     out = run_one(cfg)
-    assert set(out["estimator"]) == {"naive_all", "drop_censored", ORACLE}
+    assert set(out["estimator"]) == set(METHODS) | {ORACLE, ORACLE_COND}
     assert (out["seed"] == 1).all()
 
 
-def test_naive_underestimates_more_than_drop_censored_in_this_simulator():
-    """Regression check on simulator behaviour (not a general law): ignoring censoring
-    biases the loss estimate downward, and excluding censored days reduces that bias."""
+def test_bias_shrinks_along_the_ablation_ladder_in_this_simulator():
+    """Regression check on simulator behaviour (not a general law): each added idea should
+    reduce the (negative) bias in total lost units, and the conditional oracle, which has the
+    right model class, should be close to unbiased."""
     cfg = SimConfig(seed=0, n_stores=5, n_skus=50, n_days=365)
-    res = run_experiment(cfg, seeds=[0, 1, 2])
-    s = summarize(res)
-    naive = s.loc["naive_all", "units_bias_pct_mean"]
-    drop = s.loc["drop_censored", "units_bias_pct_mean"]
-    assert naive < 0 and drop < 0
-    assert abs(drop) < abs(naive)
+    s = summarize(run_experiment(cfg, seeds=[0, 1, 2]))
+    b = s["units_bias_pct_mean"]
+    assert b["naive_all"] < b["drop_censored"] < b["censored_cond"] < b["covariate_cond"] < 0
+    assert abs(b[ORACLE_COND]) < 3.0
+    assert b[ORACLE] < -5.0  # unconditional expectation stays biased: the selection effect
+
+
+def test_sell_out_timing_does_not_hurt_row_level_accuracy():
+    cfg = SimConfig(seed=0, n_stores=5, n_skus=50, n_days=365)
+    s = summarize(run_experiment(cfg, seeds=[0, 1, 2]))
+    assert s.loc["fraction_aware", "row_wape_mean"] <= s.loc["covariate_cond", "row_wape_mean"] + 0.01

@@ -18,13 +18,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--seeds", type=int, default=20, help="number of simulated worlds")
     parser.add_argument("--seed-start", type=int, default=0)
     parser.add_argument("--half-window", type=int, default=28)
+    parser.add_argument("--dispersion", type=float, default=None, help="override NB size k (sensitivity analysis)")
     parser.add_argument("--out", type=Path, default=Path("results/rq1_baselines.csv"))
     args = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(message)s")
     cfg = SimConfig.from_yaml(args.config)
     seeds = list(range(args.seed_start, args.seed_start + args.seeds))
-    results = run_experiment(cfg, seeds, args.half_window)
+    results = run_experiment(cfg, seeds, args.half_window, args.dispersion)
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
     results.to_csv(args.out, index=False)
