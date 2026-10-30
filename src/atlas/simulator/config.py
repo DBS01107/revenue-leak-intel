@@ -27,6 +27,10 @@ class DemandConfig:
     weekday_peak: int = 5  # 0=Mon ... 6=Sun
     yearly_amplitude: float = 0.2  # strength of yearly seasonality, in [0, 1)
     overdispersion_shape: float = 5.0  # gamma shape; smaller => lumpier demand
+    # Intraday arrival profile: share of the day's customers arrived by clock fraction x is
+    # x ** arrival_skew. 1.0 = uniform; < 1 = morning-heavy; > 1 = evening-heavy. Only affects
+    # the in_stock_fraction field (clock time of sell-out), never demand or sales.
+    arrival_skew: float = 1.0
 
     def __post_init__(self) -> None:
         _require(self.base_rate_median > 0, "demand.base_rate_median must be > 0")
@@ -36,6 +40,7 @@ class DemandConfig:
         _require(0 <= self.weekday_peak <= 6, "demand.weekday_peak must be in 0..6")
         _require(0 <= self.yearly_amplitude < 1, "demand.yearly_amplitude must be in [0, 1)")
         _require(self.overdispersion_shape > 0, "demand.overdispersion_shape must be > 0")
+        _require(self.arrival_skew > 0, "demand.arrival_skew must be > 0")
 
 
 @dataclass(frozen=True)

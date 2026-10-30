@@ -124,7 +124,9 @@ def simulate(cfg: SimConfig) -> SimulationResult:
         frac[start == 0] = 0.0
         sells_out = (d >= start) & (start > 0)
         if sells_out.any():
-            frac[sells_out] = rng_time.beta(start[sells_out], d[sells_out] - start[sells_out] + 1)
+            u = rng_time.beta(start[sells_out], d[sells_out] - start[sells_out] + 1)
+            # u is the sell-out moment in "customer-arrival" time; convert to clock time
+            frac[sells_out] = u ** (1.0 / dem.arrival_skew)
         in_stock_frac[:, :, t] = frac
 
         due = ((t - offset) % R) == 0
