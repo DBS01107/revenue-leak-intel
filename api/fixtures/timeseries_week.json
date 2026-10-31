@@ -1,0 +1,699 @@
+{
+  "dataset_id": "demo-baseline",
+  "method": {
+    "method_id": "covariate_cond",
+    "version": "1"
+  },
+  "granularity": "week",
+  "points": [
+    {
+      "period_start": "2024-12-30",
+      "observed_revenue": 27894.47,
+      "lost_revenue": {
+        "value": 334.7,
+        "sd": 144.33,
+        "lower": 97.3,
+        "upper": 572.1,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 30
+    },
+    {
+      "period_start": "2025-01-06",
+      "observed_revenue": 36919.4,
+      "lost_revenue": {
+        "value": 2717.62,
+        "sd": 494.16,
+        "lower": 1904.79,
+        "upper": 3530.44,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 171
+    },
+    {
+      "period_start": "2025-01-13",
+      "observed_revenue": 35192.78,
+      "lost_revenue": {
+        "value": 2340.68,
+        "sd": 442.59,
+        "lower": 1612.68,
+        "upper": 3068.68,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 139
+    },
+    {
+      "period_start": "2025-01-20",
+      "observed_revenue": 32290.97,
+      "lost_revenue": {
+        "value": 2936.2,
+        "sd": 531.66,
+        "lower": 2061.7,
+        "upper": 3810.7,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 160
+    },
+    {
+      "period_start": "2025-01-27",
+      "observed_revenue": 33413.4,
+      "lost_revenue": {
+        "value": 2459.33,
+        "sd": 456.56,
+        "lower": 1708.35,
+        "upper": 3210.3,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 163
+    },
+    {
+      "period_start": "2025-02-03",
+      "observed_revenue": 33400.81,
+      "lost_revenue": {
+        "value": 2599.05,
+        "sd": 442.2,
+        "lower": 1871.7,
+        "upper": 3326.4,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 172
+    },
+    {
+      "period_start": "2025-02-10",
+      "observed_revenue": 31242.62,
+      "lost_revenue": {
+        "value": 2612.82,
+        "sd": 482.92,
+        "lower": 1818.49,
+        "upper": 3407.15,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 144
+    },
+    {
+      "period_start": "2025-02-17",
+      "observed_revenue": 34370.41,
+      "lost_revenue": {
+        "value": 1968.99,
+        "sd": 351.7,
+        "lower": 1390.5,
+        "upper": 2547.49,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 164
+    },
+    {
+      "period_start": "2025-02-24",
+      "observed_revenue": 33870.62,
+      "lost_revenue": {
+        "value": 1764.06,
+        "sd": 327.31,
+        "lower": 1225.67,
+        "upper": 2302.44,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 156
+    },
+    {
+      "period_start": "2025-03-03",
+      "observed_revenue": 33435.82,
+      "lost_revenue": {
+        "value": 2510.64,
+        "sd": 479.96,
+        "lower": 1721.18,
+        "upper": 3300.1,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 140
+    },
+    {
+      "period_start": "2025-03-10",
+      "observed_revenue": 30285.83,
+      "lost_revenue": {
+        "value": 2098.49,
+        "sd": 420.03,
+        "lower": 1407.6,
+        "upper": 2789.39,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 149
+    },
+    {
+      "period_start": "2025-03-17",
+      "observed_revenue": 34405.25,
+      "lost_revenue": {
+        "value": 1656.46,
+        "sd": 336.12,
+        "lower": 1103.58,
+        "upper": 2209.33,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 141
+    },
+    {
+      "period_start": "2025-03-24",
+      "observed_revenue": 33130.05,
+      "lost_revenue": {
+        "value": 3017.78,
+        "sd": 526.39,
+        "lower": 2151.94,
+        "upper": 3883.63,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 154
+    },
+    {
+      "period_start": "2025-03-31",
+      "observed_revenue": 31913.97,
+      "lost_revenue": {
+        "value": 2607.21,
+        "sd": 446.32,
+        "lower": 1873.08,
+        "upper": 3341.33,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 188
+    },
+    {
+      "period_start": "2025-04-07",
+      "observed_revenue": 30475.88,
+      "lost_revenue": {
+        "value": 2097.8,
+        "sd": 383.12,
+        "lower": 1467.62,
+        "upper": 2727.98,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 140
+    },
+    {
+      "period_start": "2025-04-14",
+      "observed_revenue": 33131.98,
+      "lost_revenue": {
+        "value": 1288.36,
+        "sd": 268.08,
+        "lower": 847.41,
+        "upper": 1729.32,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 124
+    },
+    {
+      "period_start": "2025-04-21",
+      "observed_revenue": 32618.17,
+      "lost_revenue": {
+        "value": 1995.9,
+        "sd": 399.67,
+        "lower": 1338.51,
+        "upper": 2653.3,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 143
+    },
+    {
+      "period_start": "2025-04-28",
+      "observed_revenue": 31874.4,
+      "lost_revenue": {
+        "value": 1826.7,
+        "sd": 346.05,
+        "lower": 1257.49,
+        "upper": 2395.9,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 149
+    },
+    {
+      "period_start": "2025-05-05",
+      "observed_revenue": 30305.04,
+      "lost_revenue": {
+        "value": 1464.51,
+        "sd": 291.52,
+        "lower": 985.01,
+        "upper": 1944.02,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 137
+    },
+    {
+      "period_start": "2025-05-12",
+      "observed_revenue": 31181.89,
+      "lost_revenue": {
+        "value": 1645.92,
+        "sd": 310.88,
+        "lower": 1134.58,
+        "upper": 2157.27,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 117
+    },
+    {
+      "period_start": "2025-05-19",
+      "observed_revenue": 29433.68,
+      "lost_revenue": {
+        "value": 2210.26,
+        "sd": 405.29,
+        "lower": 1543.63,
+        "upper": 2876.9,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 139
+    },
+    {
+      "period_start": "2025-05-26",
+      "observed_revenue": 30181.11,
+      "lost_revenue": {
+        "value": 1481.46,
+        "sd": 315.92,
+        "lower": 961.82,
+        "upper": 2001.09,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 128
+    },
+    {
+      "period_start": "2025-06-02",
+      "observed_revenue": 32313.2,
+      "lost_revenue": {
+        "value": 2245.26,
+        "sd": 412.52,
+        "lower": 1566.73,
+        "upper": 2923.79,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 162
+    },
+    {
+      "period_start": "2025-06-09",
+      "observed_revenue": 32987.18,
+      "lost_revenue": {
+        "value": 2081.96,
+        "sd": 427.25,
+        "lower": 1379.2,
+        "upper": 2784.72,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 141
+    },
+    {
+      "period_start": "2025-06-16",
+      "observed_revenue": 30833.97,
+      "lost_revenue": {
+        "value": 2331.08,
+        "sd": 443.39,
+        "lower": 1601.76,
+        "upper": 3060.39,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 135
+    },
+    {
+      "period_start": "2025-06-23",
+      "observed_revenue": 32314.09,
+      "lost_revenue": {
+        "value": 1729.9,
+        "sd": 367.43,
+        "lower": 1125.53,
+        "upper": 2334.26,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 132
+    },
+    {
+      "period_start": "2025-06-30",
+      "observed_revenue": 34081.34,
+      "lost_revenue": {
+        "value": 1342.89,
+        "sd": 306.74,
+        "lower": 838.36,
+        "upper": 1847.43,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 106
+    },
+    {
+      "period_start": "2025-07-07",
+      "observed_revenue": 32449.77,
+      "lost_revenue": {
+        "value": 1246.35,
+        "sd": 273.35,
+        "lower": 796.73,
+        "upper": 1695.96,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 110
+    },
+    {
+      "period_start": "2025-07-14",
+      "observed_revenue": 34419.39,
+      "lost_revenue": {
+        "value": 1525.82,
+        "sd": 335.87,
+        "lower": 973.36,
+        "upper": 2078.29,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 117
+    },
+    {
+      "period_start": "2025-07-21",
+      "observed_revenue": 30841.14,
+      "lost_revenue": {
+        "value": 1760.08,
+        "sd": 347.92,
+        "lower": 1187.79,
+        "upper": 2332.36,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 129
+    },
+    {
+      "period_start": "2025-07-28",
+      "observed_revenue": 33999.37,
+      "lost_revenue": {
+        "value": 1203.48,
+        "sd": 245.28,
+        "lower": 800.03,
+        "upper": 1606.93,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 121
+    },
+    {
+      "period_start": "2025-08-04",
+      "observed_revenue": 32532.48,
+      "lost_revenue": {
+        "value": 1136.32,
+        "sd": 265.16,
+        "lower": 700.16,
+        "upper": 1572.48,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 110
+    },
+    {
+      "period_start": "2025-08-11",
+      "observed_revenue": 32283.35,
+      "lost_revenue": {
+        "value": 2195.97,
+        "sd": 432.7,
+        "lower": 1484.24,
+        "upper": 2907.7,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 146
+    },
+    {
+      "period_start": "2025-08-18",
+      "observed_revenue": 33529.87,
+      "lost_revenue": {
+        "value": 1639.46,
+        "sd": 321.4,
+        "lower": 1110.8,
+        "upper": 2168.12,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 135
+    },
+    {
+      "period_start": "2025-08-25",
+      "observed_revenue": 33879.53,
+      "lost_revenue": {
+        "value": 2004.85,
+        "sd": 373.22,
+        "lower": 1390.96,
+        "upper": 2618.75,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 153
+    },
+    {
+      "period_start": "2025-09-01",
+      "observed_revenue": 31944.13,
+      "lost_revenue": {
+        "value": 2266.37,
+        "sd": 450.93,
+        "lower": 1524.66,
+        "upper": 3008.07,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 134
+    },
+    {
+      "period_start": "2025-09-08",
+      "observed_revenue": 31866.17,
+      "lost_revenue": {
+        "value": 2941.53,
+        "sd": 538.96,
+        "lower": 2055.03,
+        "upper": 3828.04,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 140
+    },
+    {
+      "period_start": "2025-09-15",
+      "observed_revenue": 33458.55,
+      "lost_revenue": {
+        "value": 3218.51,
+        "sd": 564.91,
+        "lower": 2289.31,
+        "upper": 4147.71,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 171
+    },
+    {
+      "period_start": "2025-09-22",
+      "observed_revenue": 33942.26,
+      "lost_revenue": {
+        "value": 2002.85,
+        "sd": 383.6,
+        "lower": 1371.89,
+        "upper": 2633.81,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 163
+    },
+    {
+      "period_start": "2025-09-29",
+      "observed_revenue": 34050.28,
+      "lost_revenue": {
+        "value": 1827.31,
+        "sd": 365.0,
+        "lower": 1226.93,
+        "upper": 2427.68,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 146
+    },
+    {
+      "period_start": "2025-10-06",
+      "observed_revenue": 35179.05,
+      "lost_revenue": {
+        "value": 2818.92,
+        "sd": 508.37,
+        "lower": 1982.73,
+        "upper": 3655.11,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 180
+    },
+    {
+      "period_start": "2025-10-13",
+      "observed_revenue": 34636.67,
+      "lost_revenue": {
+        "value": 2120.44,
+        "sd": 405.95,
+        "lower": 1452.72,
+        "upper": 2788.16,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 123
+    },
+    {
+      "period_start": "2025-10-20",
+      "observed_revenue": 34305.27,
+      "lost_revenue": {
+        "value": 2242.84,
+        "sd": 423.41,
+        "lower": 1546.39,
+        "upper": 2939.3,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 126
+    },
+    {
+      "period_start": "2025-10-27",
+      "observed_revenue": 36062.14,
+      "lost_revenue": {
+        "value": 3411.78,
+        "sd": 584.24,
+        "lower": 2450.78,
+        "upper": 4372.77,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 221
+    },
+    {
+      "period_start": "2025-11-03",
+      "observed_revenue": 33501.7,
+      "lost_revenue": {
+        "value": 4110.7,
+        "sd": 675.59,
+        "lower": 2999.45,
+        "upper": 5221.95,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 166
+    },
+    {
+      "period_start": "2025-11-10",
+      "observed_revenue": 34118.96,
+      "lost_revenue": {
+        "value": 2438.14,
+        "sd": 449.36,
+        "lower": 1699.01,
+        "upper": 3177.26,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 169
+    },
+    {
+      "period_start": "2025-11-17",
+      "observed_revenue": 34743.92,
+      "lost_revenue": {
+        "value": 3034.46,
+        "sd": 544.15,
+        "lower": 2139.41,
+        "upper": 3929.51,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 174
+    },
+    {
+      "period_start": "2025-11-24",
+      "observed_revenue": 35520.27,
+      "lost_revenue": {
+        "value": 2210.98,
+        "sd": 460.6,
+        "lower": 1453.36,
+        "upper": 2968.6,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 122
+    },
+    {
+      "period_start": "2025-12-01",
+      "observed_revenue": 32980.11,
+      "lost_revenue": {
+        "value": 2540.48,
+        "sd": 461.95,
+        "lower": 1780.64,
+        "upper": 3300.32,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 148
+    },
+    {
+      "period_start": "2025-12-08",
+      "observed_revenue": 33930.23,
+      "lost_revenue": {
+        "value": 2587.06,
+        "sd": 477.09,
+        "lower": 1802.32,
+        "upper": 3371.8,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 153
+    },
+    {
+      "period_start": "2025-12-15",
+      "observed_revenue": 36148.22,
+      "lost_revenue": {
+        "value": 2412.87,
+        "sd": 461.42,
+        "lower": 1653.91,
+        "upper": 3171.83,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 157
+    },
+    {
+      "period_start": "2025-12-22",
+      "observed_revenue": 34227.74,
+      "lost_revenue": {
+        "value": 3729.77,
+        "sd": 659.69,
+        "lower": 2644.67,
+        "upper": 4814.87,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 159
+    },
+    {
+      "period_start": "2025-12-29",
+      "observed_revenue": 12197.39,
+      "lost_revenue": {
+        "value": 2033.6,
+        "sd": 433.89,
+        "lower": 1319.91,
+        "upper": 2747.3,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 85
+    }
+  ]
+}

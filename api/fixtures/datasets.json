@@ -1,0 +1,15 @@
+{
+  "items": [
+    {
+      "dataset_id": "demo-baseline",
+      "name": "Simulated retail demo (seed 42)",
+      "is_synthetic": true,
+      "tier": 3,
+      "n_stores": 5,
+      "n_skus": 50,
+      "start_date": "2025-01-01",
+      "end_date": "2025-12-31",
+      "n_rows": 91250
+    }
+  ]
+}

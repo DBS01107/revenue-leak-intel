@@ -1,0 +1,3327 @@
+{
+  "dataset_id": "demo-baseline",
+  "method": {
+    "method_id": "covariate_cond",
+    "version": "1"
+  },
+  "store_id": "S004",
+  "sku_id": "K0031",
+  "flagged_days": 67,
+  "lost_units": {
+    "value": 400.57,
+    "sd": 58.52,
+    "lower": 304.31,
+    "upper": 496.82,
+    "interval_level": 0.9,
+    "interval_basis": "normal_provisional"
+  },
+  "lost_revenue": {
+    "value": 7903.18,
+    "sd": 1141.18,
+    "lower": 6026.11,
+    "upper": 9780.25,
+    "interval_level": 0.9,
+    "interval_basis": "normal_provisional"
+  },
+  "lost_margin": {
+    "value": 2183.1,
+    "sd": 321.4,
+    "lower": 1654.44,
+    "upper": 2711.77,
+    "interval_level": 0.9,
+    "interval_basis": "normal_provisional"
+  },
+  "confidence": "high",
+  "confidence_reasons": [],
+  "days": [
+    {
+      "date": "2025-01-01",
+      "units_sold": 11,
+      "on_hand_end_of_day": 40,
+      "flagged": false,
+      "expected_demand": 6.36,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-01-02",
+      "units_sold": 12,
+      "on_hand_end_of_day": 28,
+      "flagged": false,
+      "expected_demand": 7.572,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-01-03",
+      "units_sold": 7,
+      "on_hand_end_of_day": 21,
+      "flagged": false,
+      "expected_demand": 9.446,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-01-04",
+      "units_sold": 6,
+      "on_hand_end_of_day": 15,
+      "flagged": false,
+      "expected_demand": 9.922,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-01-05",
+      "units_sold": 10,
+      "on_hand_end_of_day": 5,
+      "flagged": false,
+      "expected_demand": 9.544,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-01-06",
+      "units_sold": 5,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 7.899,
+      "est_lost_units": 4.515,
+      "est_lost_revenue": 100.0
+    },
+    {
+      "date": "2025-01-07",
+      "units_sold": 0,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 6.285,
+      "est_lost_units": 6.285,
+      "est_lost_revenue": 139.21
+    },
+    {
+      "date": "2025-01-08",
+      "units_sold": 0,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 6.407,
+      "est_lost_units": 6.407,
+      "est_lost_revenue": 141.92
+    },
+    {
+      "date": "2025-01-09",
+      "units_sold": 14,
+      "on_hand_end_of_day": 37,
+      "flagged": false,
+      "expected_demand": 7.379,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-01-10",
+      "units_sold": 5,
+      "on_hand_end_of_day": 32,
+      "flagged": false,
+      "expected_demand": 9.692,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-01-11",
+      "units_sold": 3,
+      "on_hand_end_of_day": 29,
+      "flagged": false,
+      "expected_demand": 10.764,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-01-12",
+      "units_sold": 9,
+      "on_hand_end_of_day": 20,
+      "flagged": false,
+      "expected_demand": 9.348,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-01-13",
+      "units_sold": 10,
+      "on_hand_end_of_day": 10,
+      "flagged": false,
+      "expected_demand": 7.698,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-01-14",
+      "units_sold": 5,
+      "on_hand_end_of_day": 5,
+      "flagged": false,
+      "expected_demand": 6.227,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-01-15",
+      "units_sold": 5,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 6.306,
+      "est_lost_units": 3.341,
+      "est_lost_revenue": 73.99
+    },
+    {
+      "date": "2025-01-16",
+      "units_sold": 8,
+      "on_hand_end_of_day": 33,
+      "flagged": false,
+      "expected_demand": 7.604,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-01-17",
+      "units_sold": 16,
+      "on_hand_end_of_day": 17,
+      "flagged": false,
+      "expected_demand": 9.157,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-01-18",
+      "units_sold": 7,
+      "on_hand_end_of_day": 10,
+      "flagged": false,
+      "expected_demand": 10.001,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-01-19",
+      "units_sold": 8,
+      "on_hand_end_of_day": 2,
+      "flagged": false,
+      "expected_demand": 8.937,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-01-20",
+      "units_sold": 2,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 7.374,
+      "est_lost_units": 5.671,
+      "est_lost_revenue": 125.61
+    },
+    {
+      "date": "2025-01-21",
+      "units_sold": 0,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 5.797,
+      "est_lost_units": 5.797,
+      "est_lost_revenue": 128.41
+    },
+    {
+      "date": "2025-01-22",
+      "units_sold": 0,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 5.91,
+      "est_lost_units": 5.91,
+      "est_lost_revenue": 130.91
+    },
+    {
+      "date": "2025-01-23",
+      "units_sold": 6,
+      "on_hand_end_of_day": 45,
+      "flagged": false,
+      "expected_demand": 7.102,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-01-24",
+      "units_sold": 10,
+      "on_hand_end_of_day": 35,
+      "flagged": false,
+      "expected_demand": 8.584,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-01-25",
+      "units_sold": 10,
+      "on_hand_end_of_day": 25,
+      "flagged": false,
+      "expected_demand": 9.063,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-01-26",
+      "units_sold": 9,
+      "on_hand_end_of_day": 16,
+      "flagged": false,
+      "expected_demand": 8.363,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-01-27",
+      "units_sold": 10,
+      "on_hand_end_of_day": 6,
+      "flagged": false,
+      "expected_demand": 7.014,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-01-28",
+      "units_sold": 6,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 5.575,
+      "est_lost_units": 2.611,
+      "est_lost_revenue": 57.83
+    },
+    {
+      "date": "2025-01-29",
+      "units_sold": 0,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 5.598,
+      "est_lost_units": 5.598,
+      "est_lost_revenue": 124.0
+    },
+    {
+      "date": "2025-01-30",
+      "units_sold": 5,
+      "on_hand_end_of_day": 40,
+      "flagged": false,
+      "expected_demand": 6.573,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-01-31",
+      "units_sold": 2,
+      "on_hand_end_of_day": 38,
+      "flagged": false,
+      "expected_demand": 8.067,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-02-01",
+      "units_sold": 4,
+      "on_hand_end_of_day": 34,
+      "flagged": false,
+      "expected_demand": 8.595,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-02-02",
+      "units_sold": 25,
+      "on_hand_end_of_day": 9,
+      "flagged": false,
+      "expected_demand": 7.294,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-02-03",
+      "units_sold": 4,
+      "on_hand_end_of_day": 5,
+      "flagged": false,
+      "expected_demand": 6.522,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-02-04",
+      "units_sold": 5,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 5.139,
+      "est_lost_units": 2.551,
+      "est_lost_revenue": 56.51
+    },
+    {
+      "date": "2025-02-05",
+      "units_sold": 0,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 5.189,
+      "est_lost_units": 5.189,
+      "est_lost_revenue": 114.94
+    },
+    {
+      "date": "2025-02-06",
+      "units_sold": 6,
+      "on_hand_end_of_day": 40,
+      "flagged": false,
+      "expected_demand": 6.125,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-02-07",
+      "units_sold": 10,
+      "on_hand_end_of_day": 30,
+      "flagged": false,
+      "expected_demand": 7.356,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-02-08",
+      "units_sold": 18,
+      "on_hand_end_of_day": 12,
+      "flagged": false,
+      "expected_demand": 7.875,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-02-09",
+      "units_sold": 3,
+      "on_hand_end_of_day": 9,
+      "flagged": false,
+      "expected_demand": 7.596,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-02-10",
+      "units_sold": 5,
+      "on_hand_end_of_day": 4,
+      "flagged": false,
+      "expected_demand": 6.225,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-02-11",
+      "units_sold": 4,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 4.845,
+      "est_lost_units": 2.61,
+      "est_lost_revenue": 57.81
+    },
+    {
+      "date": "2025-02-12",
+      "units_sold": 0,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 7.318,
+      "est_lost_units": 7.318,
+      "est_lost_revenue": 142.03
+    },
+    {
+      "date": "2025-02-13",
+      "units_sold": 13,
+      "on_hand_end_of_day": 34,
+      "flagged": false,
+      "expected_demand": 8.966,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-02-14",
+      "units_sold": 9,
+      "on_hand_end_of_day": 25,
+      "flagged": false,
+      "expected_demand": 11.186,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-02-15",
+      "units_sold": 8,
+      "on_hand_end_of_day": 17,
+      "flagged": false,
+      "expected_demand": 11.568,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-02-16",
+      "units_sold": 7,
+      "on_hand_end_of_day": 10,
+      "flagged": false,
+      "expected_demand": 10.509,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-02-17",
+      "units_sold": 4,
+      "on_hand_end_of_day": 6,
+      "flagged": false,
+      "expected_demand": 9.01,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-02-18",
+      "units_sold": 5,
+      "on_hand_end_of_day": 1,
+      "flagged": false,
+      "expected_demand": 7.128,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-02-19",
+      "units_sold": 1,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 4.87,
+      "est_lost_units": 4.038,
+      "est_lost_revenue": 89.44
+    },
+    {
+      "date": "2025-02-20",
+      "units_sold": 6,
+      "on_hand_end_of_day": 39,
+      "flagged": false,
+      "expected_demand": 5.868,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-02-21",
+      "units_sold": 2,
+      "on_hand_end_of_day": 37,
+      "flagged": false,
+      "expected_demand": 7.394,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-02-22",
+      "units_sold": 3,
+      "on_hand_end_of_day": 34,
+      "flagged": false,
+      "expected_demand": 7.735,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-02-23",
+      "units_sold": 12,
+      "on_hand_end_of_day": 22,
+      "flagged": false,
+      "expected_demand": 6.789,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-02-24",
+      "units_sold": 8,
+      "on_hand_end_of_day": 14,
+      "flagged": false,
+      "expected_demand": 5.729,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-02-25",
+      "units_sold": 3,
+      "on_hand_end_of_day": 11,
+      "flagged": false,
+      "expected_demand": 4.557,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-02-26",
+      "units_sold": 2,
+      "on_hand_end_of_day": 9,
+      "flagged": false,
+      "expected_demand": 4.67,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-02-27",
+      "units_sold": 5,
+      "on_hand_end_of_day": 41,
+      "flagged": false,
+      "expected_demand": 5.519,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-02-28",
+      "units_sold": 6,
+      "on_hand_end_of_day": 35,
+      "flagged": false,
+      "expected_demand": 6.956,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-03-01",
+      "units_sold": 7,
+      "on_hand_end_of_day": 28,
+      "flagged": false,
+      "expected_demand": 7.489,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-03-02",
+      "units_sold": 4,
+      "on_hand_end_of_day": 24,
+      "flagged": false,
+      "expected_demand": 6.823,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-03-03",
+      "units_sold": 7,
+      "on_hand_end_of_day": 17,
+      "flagged": false,
+      "expected_demand": 5.403,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-03-04",
+      "units_sold": 5,
+      "on_hand_end_of_day": 12,
+      "flagged": false,
+      "expected_demand": 4.285,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-03-05",
+      "units_sold": 3,
+      "on_hand_end_of_day": 9,
+      "flagged": false,
+      "expected_demand": 4.384,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-03-06",
+      "units_sold": 1,
+      "on_hand_end_of_day": 42,
+      "flagged": false,
+      "expected_demand": 5.297,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-03-07",
+      "units_sold": 8,
+      "on_hand_end_of_day": 34,
+      "flagged": false,
+      "expected_demand": 6.438,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-03-08",
+      "units_sold": 12,
+      "on_hand_end_of_day": 22,
+      "flagged": false,
+      "expected_demand": 6.71,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-03-09",
+      "units_sold": 8,
+      "on_hand_end_of_day": 14,
+      "flagged": false,
+      "expected_demand": 5.917,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-03-10",
+      "units_sold": 2,
+      "on_hand_end_of_day": 12,
+      "flagged": false,
+      "expected_demand": 5.163,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-03-11",
+      "units_sold": 4,
+      "on_hand_end_of_day": 8,
+      "flagged": false,
+      "expected_demand": 3.993,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-03-12",
+      "units_sold": 8,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 4.061,
+      "est_lost_units": 1.531,
+      "est_lost_revenue": 33.9
+    },
+    {
+      "date": "2025-03-13",
+      "units_sold": 14,
+      "on_hand_end_of_day": 25,
+      "flagged": false,
+      "expected_demand": 4.638,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-03-14",
+      "units_sold": 6,
+      "on_hand_end_of_day": 19,
+      "flagged": false,
+      "expected_demand": 5.913,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-03-15",
+      "units_sold": 3,
+      "on_hand_end_of_day": 16,
+      "flagged": false,
+      "expected_demand": 6.483,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-03-16",
+      "units_sold": 5,
+      "on_hand_end_of_day": 11,
+      "flagged": false,
+      "expected_demand": 5.896,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-03-17",
+      "units_sold": 10,
+      "on_hand_end_of_day": 1,
+      "flagged": false,
+      "expected_demand": 4.844,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-03-18",
+      "units_sold": 1,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 3.95,
+      "est_lost_units": 3.178,
+      "est_lost_revenue": 70.39
+    },
+    {
+      "date": "2025-03-19",
+      "units_sold": 0,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 7.778,
+      "est_lost_units": 7.778,
+      "est_lost_revenue": 131.37
+    },
+    {
+      "date": "2025-03-20",
+      "units_sold": 13,
+      "on_hand_end_of_day": 37,
+      "flagged": false,
+      "expected_demand": 9.239,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-03-21",
+      "units_sold": 12,
+      "on_hand_end_of_day": 25,
+      "flagged": false,
+      "expected_demand": 11.603,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-03-22",
+      "units_sold": 5,
+      "on_hand_end_of_day": 20,
+      "flagged": false,
+      "expected_demand": 12.639,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-03-23",
+      "units_sold": 12,
+      "on_hand_end_of_day": 8,
+      "flagged": false,
+      "expected_demand": 11.501,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-03-24",
+      "units_sold": 8,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 9.431,
+      "est_lost_units": 4.631,
+      "est_lost_revenue": 78.21
+    },
+    {
+      "date": "2025-03-25",
+      "units_sold": 0,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 7.335,
+      "est_lost_units": 7.335,
+      "est_lost_revenue": 123.88
+    },
+    {
+      "date": "2025-03-26",
+      "units_sold": 0,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 3.902,
+      "est_lost_units": 3.902,
+      "est_lost_revenue": 86.43
+    },
+    {
+      "date": "2025-03-27",
+      "units_sold": 4,
+      "on_hand_end_of_day": 47,
+      "flagged": false,
+      "expected_demand": 4.776,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-03-28",
+      "units_sold": 10,
+      "on_hand_end_of_day": 37,
+      "flagged": false,
+      "expected_demand": 5.857,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-03-29",
+      "units_sold": 4,
+      "on_hand_end_of_day": 33,
+      "flagged": false,
+      "expected_demand": 6.451,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-03-30",
+      "units_sold": 1,
+      "on_hand_end_of_day": 32,
+      "flagged": false,
+      "expected_demand": 5.888,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-03-31",
+      "units_sold": 9,
+      "on_hand_end_of_day": 23,
+      "flagged": false,
+      "expected_demand": 4.79,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-04-01",
+      "units_sold": 2,
+      "on_hand_end_of_day": 21,
+      "flagged": false,
+      "expected_demand": 3.863,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-04-02",
+      "units_sold": 3,
+      "on_hand_end_of_day": 18,
+      "flagged": false,
+      "expected_demand": 3.938,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-04-03",
+      "units_sold": 4,
+      "on_hand_end_of_day": 42,
+      "flagged": false,
+      "expected_demand": 4.793,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-04-04",
+      "units_sold": 7,
+      "on_hand_end_of_day": 35,
+      "flagged": false,
+      "expected_demand": 6.04,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-04-05",
+      "units_sold": 5,
+      "on_hand_end_of_day": 30,
+      "flagged": false,
+      "expected_demand": 6.416,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-04-06",
+      "units_sold": 4,
+      "on_hand_end_of_day": 26,
+      "flagged": false,
+      "expected_demand": 5.72,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-04-07",
+      "units_sold": 6,
+      "on_hand_end_of_day": 20,
+      "flagged": false,
+      "expected_demand": 4.774,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-04-08",
+      "units_sold": 1,
+      "on_hand_end_of_day": 19,
+      "flagged": false,
+      "expected_demand": 3.883,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-04-09",
+      "units_sold": 5,
+      "on_hand_end_of_day": 14,
+      "flagged": false,
+      "expected_demand": 5.356,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-04-10",
+      "units_sold": 3,
+      "on_hand_end_of_day": 42,
+      "flagged": false,
+      "expected_demand": 6.452,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-04-11",
+      "units_sold": 9,
+      "on_hand_end_of_day": 33,
+      "flagged": false,
+      "expected_demand": 7.463,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-04-12",
+      "units_sold": 14,
+      "on_hand_end_of_day": 19,
+      "flagged": false,
+      "expected_demand": 7.793,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-04-13",
+      "units_sold": 9,
+      "on_hand_end_of_day": 10,
+      "flagged": false,
+      "expected_demand": 7.189,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-04-14",
+      "units_sold": 5,
+      "on_hand_end_of_day": 5,
+      "flagged": false,
+      "expected_demand": 6.022,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-04-15",
+      "units_sold": 4,
+      "on_hand_end_of_day": 1,
+      "flagged": false,
+      "expected_demand": 4.596,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-04-16",
+      "units_sold": 1,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 3.337,
+      "est_lost_units": 2.617,
+      "est_lost_revenue": 57.98
+    },
+    {
+      "date": "2025-04-17",
+      "units_sold": 4,
+      "on_hand_end_of_day": 42,
+      "flagged": false,
+      "expected_demand": 4.01,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-04-18",
+      "units_sold": 8,
+      "on_hand_end_of_day": 34,
+      "flagged": false,
+      "expected_demand": 4.861,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-04-19",
+      "units_sold": 3,
+      "on_hand_end_of_day": 31,
+      "flagged": false,
+      "expected_demand": 5.297,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-04-20",
+      "units_sold": 6,
+      "on_hand_end_of_day": 25,
+      "flagged": false,
+      "expected_demand": 4.797,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-04-21",
+      "units_sold": 3,
+      "on_hand_end_of_day": 22,
+      "flagged": false,
+      "expected_demand": 4.101,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-04-22",
+      "units_sold": 2,
+      "on_hand_end_of_day": 20,
+      "flagged": false,
+      "expected_demand": 3.365,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-04-23",
+      "units_sold": 4,
+      "on_hand_end_of_day": 16,
+      "flagged": false,
+      "expected_demand": 3.384,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-04-24",
+      "units_sold": 6,
+      "on_hand_end_of_day": 39,
+      "flagged": false,
+      "expected_demand": 4.004,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-04-25",
+      "units_sold": 7,
+      "on_hand_end_of_day": 32,
+      "flagged": false,
+      "expected_demand": 4.992,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-04-26",
+      "units_sold": 8,
+      "on_hand_end_of_day": 24,
+      "flagged": false,
+      "expected_demand": 5.234,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-04-27",
+      "units_sold": 4,
+      "on_hand_end_of_day": 20,
+      "flagged": false,
+      "expected_demand": 4.843,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-04-28",
+      "units_sold": 3,
+      "on_hand_end_of_day": 17,
+      "flagged": false,
+      "expected_demand": 4.132,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-04-29",
+      "units_sold": 3,
+      "on_hand_end_of_day": 14,
+      "flagged": false,
+      "expected_demand": 3.234,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-04-30",
+      "units_sold": 6,
+      "on_hand_end_of_day": 8,
+      "flagged": false,
+      "expected_demand": 3.278,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-05-01",
+      "units_sold": 7,
+      "on_hand_end_of_day": 35,
+      "flagged": false,
+      "expected_demand": 3.97,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-05-02",
+      "units_sold": 7,
+      "on_hand_end_of_day": 28,
+      "flagged": false,
+      "expected_demand": 4.973,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-05-03",
+      "units_sold": 3,
+      "on_hand_end_of_day": 25,
+      "flagged": false,
+      "expected_demand": 5.372,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-05-04",
+      "units_sold": 4,
+      "on_hand_end_of_day": 21,
+      "flagged": false,
+      "expected_demand": 4.844,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-05-05",
+      "units_sold": 7,
+      "on_hand_end_of_day": 14,
+      "flagged": false,
+      "expected_demand": 4.007,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-05-06",
+      "units_sold": 2,
+      "on_hand_end_of_day": 12,
+      "flagged": false,
+      "expected_demand": 3.165,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-05-07",
+      "units_sold": 0,
+      "on_hand_end_of_day": 12,
+      "flagged": false,
+      "expected_demand": 3.323,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-05-08",
+      "units_sold": 3,
+      "on_hand_end_of_day": 9,
+      "flagged": false,
+      "expected_demand": 3.853,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-05-09",
+      "units_sold": 1,
+      "on_hand_end_of_day": 8,
+      "flagged": false,
+      "expected_demand": 4.892,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-05-10",
+      "units_sold": 2,
+      "on_hand_end_of_day": 6,
+      "flagged": false,
+      "expected_demand": 5.308,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-05-11",
+      "units_sold": 3,
+      "on_hand_end_of_day": 3,
+      "flagged": false,
+      "expected_demand": 4.642,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-05-12",
+      "units_sold": 1,
+      "on_hand_end_of_day": 2,
+      "flagged": false,
+      "expected_demand": 4.07,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-05-13",
+      "units_sold": 1,
+      "on_hand_end_of_day": 1,
+      "flagged": false,
+      "expected_demand": 3.352,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-05-14",
+      "units_sold": 1,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 3.393,
+      "est_lost_units": 2.668,
+      "est_lost_revenue": 59.11
+    },
+    {
+      "date": "2025-05-15",
+      "units_sold": 4,
+      "on_hand_end_of_day": 8,
+      "flagged": false,
+      "expected_demand": 4.115,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-05-16",
+      "units_sold": 8,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 5.193,
+      "est_lost_units": 2.087,
+      "est_lost_revenue": 46.22
+    },
+    {
+      "date": "2025-05-17",
+      "units_sold": 0,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 5.651,
+      "est_lost_units": 5.651,
+      "est_lost_revenue": 125.17
+    },
+    {
+      "date": "2025-05-18",
+      "units_sold": 4,
+      "on_hand_end_of_day": 33,
+      "flagged": false,
+      "expected_demand": 5.222,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-05-19",
+      "units_sold": 6,
+      "on_hand_end_of_day": 27,
+      "flagged": false,
+      "expected_demand": 4.338,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-05-20",
+      "units_sold": 8,
+      "on_hand_end_of_day": 19,
+      "flagged": false,
+      "expected_demand": 3.408,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-05-21",
+      "units_sold": 3,
+      "on_hand_end_of_day": 16,
+      "flagged": false,
+      "expected_demand": 3.609,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-05-22",
+      "units_sold": 2,
+      "on_hand_end_of_day": 38,
+      "flagged": false,
+      "expected_demand": 4.394,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-05-23",
+      "units_sold": 5,
+      "on_hand_end_of_day": 33,
+      "flagged": false,
+      "expected_demand": 5.264,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-05-24",
+      "units_sold": 5,
+      "on_hand_end_of_day": 28,
+      "flagged": false,
+      "expected_demand": 5.581,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-05-25",
+      "units_sold": 4,
+      "on_hand_end_of_day": 24,
+      "flagged": false,
+      "expected_demand": 5.013,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-05-26",
+      "units_sold": 3,
+      "on_hand_end_of_day": 21,
+      "flagged": false,
+      "expected_demand": 4.247,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-05-27",
+      "units_sold": 5,
+      "on_hand_end_of_day": 16,
+      "flagged": false,
+      "expected_demand": 3.277,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-05-28",
+      "units_sold": 4,
+      "on_hand_end_of_day": 12,
+      "flagged": false,
+      "expected_demand": 3.443,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-05-29",
+      "units_sold": 5,
+      "on_hand_end_of_day": 37,
+      "flagged": false,
+      "expected_demand": 4.17,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-05-30",
+      "units_sold": 5,
+      "on_hand_end_of_day": 32,
+      "flagged": false,
+      "expected_demand": 5.322,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-05-31",
+      "units_sold": 5,
+      "on_hand_end_of_day": 27,
+      "flagged": false,
+      "expected_demand": 5.665,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-06-01",
+      "units_sold": 3,
+      "on_hand_end_of_day": 24,
+      "flagged": false,
+      "expected_demand": 5.243,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-06-02",
+      "units_sold": 3,
+      "on_hand_end_of_day": 21,
+      "flagged": false,
+      "expected_demand": 4.432,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-06-03",
+      "units_sold": 0,
+      "on_hand_end_of_day": 21,
+      "flagged": false,
+      "expected_demand": 3.534,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-06-04",
+      "units_sold": 4,
+      "on_hand_end_of_day": 17,
+      "flagged": false,
+      "expected_demand": 3.549,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-06-05",
+      "units_sold": 0,
+      "on_hand_end_of_day": 47,
+      "flagged": false,
+      "expected_demand": 4.5,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-06-06",
+      "units_sold": 5,
+      "on_hand_end_of_day": 42,
+      "flagged": false,
+      "expected_demand": 5.497,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-06-07",
+      "units_sold": 11,
+      "on_hand_end_of_day": 31,
+      "flagged": false,
+      "expected_demand": 5.989,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-06-08",
+      "units_sold": 0,
+      "on_hand_end_of_day": 31,
+      "flagged": false,
+      "expected_demand": 5.705,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-06-09",
+      "units_sold": 12,
+      "on_hand_end_of_day": 19,
+      "flagged": false,
+      "expected_demand": 4.624,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-06-10",
+      "units_sold": 9,
+      "on_hand_end_of_day": 10,
+      "flagged": false,
+      "expected_demand": 3.695,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-06-11",
+      "units_sold": 4,
+      "on_hand_end_of_day": 6,
+      "flagged": false,
+      "expected_demand": 3.879,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-06-12",
+      "units_sold": 6,
+      "on_hand_end_of_day": 32,
+      "flagged": false,
+      "expected_demand": 4.58,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-06-13",
+      "units_sold": 9,
+      "on_hand_end_of_day": 23,
+      "flagged": false,
+      "expected_demand": 5.667,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-06-14",
+      "units_sold": 13,
+      "on_hand_end_of_day": 10,
+      "flagged": false,
+      "expected_demand": 6.09,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-06-15",
+      "units_sold": 10,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 5.708,
+      "est_lost_units": 2.135,
+      "est_lost_revenue": 47.29
+    },
+    {
+      "date": "2025-06-16",
+      "units_sold": 0,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 4.865,
+      "est_lost_units": 4.865,
+      "est_lost_revenue": 107.75
+    },
+    {
+      "date": "2025-06-17",
+      "units_sold": 0,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 3.815,
+      "est_lost_units": 3.815,
+      "est_lost_revenue": 84.5
+    },
+    {
+      "date": "2025-06-18",
+      "units_sold": 0,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 3.806,
+      "est_lost_units": 3.806,
+      "est_lost_revenue": 84.3
+    },
+    {
+      "date": "2025-06-19",
+      "units_sold": 6,
+      "on_hand_end_of_day": 45,
+      "flagged": false,
+      "expected_demand": 4.573,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-06-20",
+      "units_sold": 0,
+      "on_hand_end_of_day": 45,
+      "flagged": false,
+      "expected_demand": 5.914,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-06-21",
+      "units_sold": 4,
+      "on_hand_end_of_day": 41,
+      "flagged": false,
+      "expected_demand": 6.377,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-06-22",
+      "units_sold": 3,
+      "on_hand_end_of_day": 38,
+      "flagged": false,
+      "expected_demand": 5.776,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-06-23",
+      "units_sold": 4,
+      "on_hand_end_of_day": 34,
+      "flagged": false,
+      "expected_demand": 4.811,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-06-24",
+      "units_sold": 0,
+      "on_hand_end_of_day": 34,
+      "flagged": false,
+      "expected_demand": 3.905,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-06-25",
+      "units_sold": 7,
+      "on_hand_end_of_day": 27,
+      "flagged": false,
+      "expected_demand": 3.796,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-06-26",
+      "units_sold": 9,
+      "on_hand_end_of_day": 35,
+      "flagged": false,
+      "expected_demand": 4.594,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-06-27",
+      "units_sold": 14,
+      "on_hand_end_of_day": 21,
+      "flagged": false,
+      "expected_demand": 5.553,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-06-28",
+      "units_sold": 5,
+      "on_hand_end_of_day": 16,
+      "flagged": false,
+      "expected_demand": 6.295,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-06-29",
+      "units_sold": 5,
+      "on_hand_end_of_day": 11,
+      "flagged": false,
+      "expected_demand": 5.72,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-06-30",
+      "units_sold": 11,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 4.88,
+      "est_lost_units": 1.685,
+      "est_lost_revenue": 37.32
+    },
+    {
+      "date": "2025-07-01",
+      "units_sold": 0,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 3.854,
+      "est_lost_units": 3.854,
+      "est_lost_revenue": 85.38
+    },
+    {
+      "date": "2025-07-02",
+      "units_sold": 0,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 3.969,
+      "est_lost_units": 3.969,
+      "est_lost_revenue": 87.92
+    },
+    {
+      "date": "2025-07-03",
+      "units_sold": 6,
+      "on_hand_end_of_day": 45,
+      "flagged": false,
+      "expected_demand": 4.81,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-07-04",
+      "units_sold": 4,
+      "on_hand_end_of_day": 41,
+      "flagged": false,
+      "expected_demand": 6.138,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-07-05",
+      "units_sold": 11,
+      "on_hand_end_of_day": 30,
+      "flagged": false,
+      "expected_demand": 6.5,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-07-06",
+      "units_sold": 3,
+      "on_hand_end_of_day": 27,
+      "flagged": false,
+      "expected_demand": 6.029,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-07-07",
+      "units_sold": 6,
+      "on_hand_end_of_day": 21,
+      "flagged": false,
+      "expected_demand": 5.073,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-07-08",
+      "units_sold": 1,
+      "on_hand_end_of_day": 20,
+      "flagged": false,
+      "expected_demand": 3.918,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-07-09",
+      "units_sold": 1,
+      "on_hand_end_of_day": 19,
+      "flagged": false,
+      "expected_demand": 3.849,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-07-10",
+      "units_sold": 2,
+      "on_hand_end_of_day": 47,
+      "flagged": false,
+      "expected_demand": 4.592,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-07-11",
+      "units_sold": 5,
+      "on_hand_end_of_day": 42,
+      "flagged": false,
+      "expected_demand": 5.674,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-07-12",
+      "units_sold": 10,
+      "on_hand_end_of_day": 32,
+      "flagged": false,
+      "expected_demand": 5.876,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-07-13",
+      "units_sold": 7,
+      "on_hand_end_of_day": 25,
+      "flagged": false,
+      "expected_demand": 5.22,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-07-14",
+      "units_sold": 6,
+      "on_hand_end_of_day": 19,
+      "flagged": false,
+      "expected_demand": 4.411,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-07-15",
+      "units_sold": 2,
+      "on_hand_end_of_day": 17,
+      "flagged": false,
+      "expected_demand": 3.534,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-07-16",
+      "units_sold": 4,
+      "on_hand_end_of_day": 13,
+      "flagged": false,
+      "expected_demand": 3.534,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-07-17",
+      "units_sold": 5,
+      "on_hand_end_of_day": 40,
+      "flagged": false,
+      "expected_demand": 4.258,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-07-18",
+      "units_sold": 6,
+      "on_hand_end_of_day": 34,
+      "flagged": false,
+      "expected_demand": 5.218,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-07-19",
+      "units_sold": 11,
+      "on_hand_end_of_day": 23,
+      "flagged": false,
+      "expected_demand": 5.68,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-07-20",
+      "units_sold": 2,
+      "on_hand_end_of_day": 21,
+      "flagged": false,
+      "expected_demand": 5.432,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-07-21",
+      "units_sold": 2,
+      "on_hand_end_of_day": 19,
+      "flagged": false,
+      "expected_demand": 4.658,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-07-22",
+      "units_sold": 3,
+      "on_hand_end_of_day": 16,
+      "flagged": false,
+      "expected_demand": 3.827,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-07-23",
+      "units_sold": 3,
+      "on_hand_end_of_day": 13,
+      "flagged": false,
+      "expected_demand": 3.978,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-07-24",
+      "units_sold": 7,
+      "on_hand_end_of_day": 38,
+      "flagged": false,
+      "expected_demand": 4.726,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-07-25",
+      "units_sold": 1,
+      "on_hand_end_of_day": 37,
+      "flagged": false,
+      "expected_demand": 5.89,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-07-26",
+      "units_sold": 12,
+      "on_hand_end_of_day": 25,
+      "flagged": false,
+      "expected_demand": 5.877,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-07-27",
+      "units_sold": 4,
+      "on_hand_end_of_day": 21,
+      "flagged": false,
+      "expected_demand": 5.558,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-07-28",
+      "units_sold": 6,
+      "on_hand_end_of_day": 15,
+      "flagged": false,
+      "expected_demand": 4.612,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-07-29",
+      "units_sold": 1,
+      "on_hand_end_of_day": 14,
+      "flagged": false,
+      "expected_demand": 3.709,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-07-30",
+      "units_sold": 2,
+      "on_hand_end_of_day": 12,
+      "flagged": false,
+      "expected_demand": 3.711,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-07-31",
+      "units_sold": 8,
+      "on_hand_end_of_day": 40,
+      "flagged": false,
+      "expected_demand": 4.35,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-08-01",
+      "units_sold": 4,
+      "on_hand_end_of_day": 36,
+      "flagged": false,
+      "expected_demand": 5.476,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-08-02",
+      "units_sold": 8,
+      "on_hand_end_of_day": 28,
+      "flagged": false,
+      "expected_demand": 5.765,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-08-03",
+      "units_sold": 8,
+      "on_hand_end_of_day": 20,
+      "flagged": false,
+      "expected_demand": 5.207,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-08-04",
+      "units_sold": 3,
+      "on_hand_end_of_day": 17,
+      "flagged": false,
+      "expected_demand": 4.503,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-08-05",
+      "units_sold": 0,
+      "on_hand_end_of_day": 17,
+      "flagged": false,
+      "expected_demand": 3.775,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-08-06",
+      "units_sold": 2,
+      "on_hand_end_of_day": 15,
+      "flagged": false,
+      "expected_demand": 3.866,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-08-07",
+      "units_sold": 4,
+      "on_hand_end_of_day": 45,
+      "flagged": false,
+      "expected_demand": 4.668,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-08-08",
+      "units_sold": 8,
+      "on_hand_end_of_day": 37,
+      "flagged": false,
+      "expected_demand": 5.963,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-08-09",
+      "units_sold": 4,
+      "on_hand_end_of_day": 33,
+      "flagged": false,
+      "expected_demand": 6.636,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-08-10",
+      "units_sold": 3,
+      "on_hand_end_of_day": 30,
+      "flagged": false,
+      "expected_demand": 6.006,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-08-11",
+      "units_sold": 5,
+      "on_hand_end_of_day": 25,
+      "flagged": false,
+      "expected_demand": 5.001,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-08-12",
+      "units_sold": 2,
+      "on_hand_end_of_day": 23,
+      "flagged": false,
+      "expected_demand": 4.002,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-08-13",
+      "units_sold": 2,
+      "on_hand_end_of_day": 21,
+      "flagged": false,
+      "expected_demand": 4.12,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-08-14",
+      "units_sold": 5,
+      "on_hand_end_of_day": 42,
+      "flagged": false,
+      "expected_demand": 4.865,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-08-15",
+      "units_sold": 3,
+      "on_hand_end_of_day": 39,
+      "flagged": false,
+      "expected_demand": 6.015,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-08-16",
+      "units_sold": 9,
+      "on_hand_end_of_day": 30,
+      "flagged": false,
+      "expected_demand": 6.408,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-08-17",
+      "units_sold": 9,
+      "on_hand_end_of_day": 21,
+      "flagged": false,
+      "expected_demand": 5.827,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-08-18",
+      "units_sold": 7,
+      "on_hand_end_of_day": 14,
+      "flagged": false,
+      "expected_demand": 5.028,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-08-19",
+      "units_sold": 11,
+      "on_hand_end_of_day": 3,
+      "flagged": false,
+      "expected_demand": 4.019,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-08-20",
+      "units_sold": 3,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 4.214,
+      "est_lost_units": 2.463,
+      "est_lost_revenue": 54.55
+    },
+    {
+      "date": "2025-08-21",
+      "units_sold": 9,
+      "on_hand_end_of_day": 28,
+      "flagged": false,
+      "expected_demand": 4.995,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-08-22",
+      "units_sold": 4,
+      "on_hand_end_of_day": 24,
+      "flagged": false,
+      "expected_demand": 6.323,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-08-23",
+      "units_sold": 3,
+      "on_hand_end_of_day": 21,
+      "flagged": false,
+      "expected_demand": 6.903,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-08-24",
+      "units_sold": 8,
+      "on_hand_end_of_day": 13,
+      "flagged": false,
+      "expected_demand": 6.036,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-08-25",
+      "units_sold": 3,
+      "on_hand_end_of_day": 10,
+      "flagged": false,
+      "expected_demand": 5.312,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-08-26",
+      "units_sold": 2,
+      "on_hand_end_of_day": 8,
+      "flagged": false,
+      "expected_demand": 4.297,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-08-27",
+      "units_sold": 1,
+      "on_hand_end_of_day": 7,
+      "flagged": false,
+      "expected_demand": 4.4,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-08-28",
+      "units_sold": 4,
+      "on_hand_end_of_day": 44,
+      "flagged": false,
+      "expected_demand": 5.304,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-08-29",
+      "units_sold": 5,
+      "on_hand_end_of_day": 39,
+      "flagged": false,
+      "expected_demand": 6.502,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-08-30",
+      "units_sold": 2,
+      "on_hand_end_of_day": 37,
+      "flagged": false,
+      "expected_demand": 7.23,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-08-31",
+      "units_sold": 8,
+      "on_hand_end_of_day": 29,
+      "flagged": false,
+      "expected_demand": 6.466,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-09-01",
+      "units_sold": 5,
+      "on_hand_end_of_day": 24,
+      "flagged": false,
+      "expected_demand": 5.412,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-09-02",
+      "units_sold": 13,
+      "on_hand_end_of_day": 11,
+      "flagged": false,
+      "expected_demand": 4.16,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-09-03",
+      "units_sold": 4,
+      "on_hand_end_of_day": 7,
+      "flagged": false,
+      "expected_demand": 4.462,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-09-04",
+      "units_sold": 4,
+      "on_hand_end_of_day": 30,
+      "flagged": false,
+      "expected_demand": 5.389,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-09-05",
+      "units_sold": 14,
+      "on_hand_end_of_day": 16,
+      "flagged": false,
+      "expected_demand": 6.589,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-09-06",
+      "units_sold": 14,
+      "on_hand_end_of_day": 2,
+      "flagged": false,
+      "expected_demand": 7.036,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-09-07",
+      "units_sold": 2,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 6.525,
+      "est_lost_units": 4.887,
+      "est_lost_revenue": 108.26
+    },
+    {
+      "date": "2025-09-08",
+      "units_sold": 0,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 5.703,
+      "est_lost_units": 5.703,
+      "est_lost_revenue": 126.31
+    },
+    {
+      "date": "2025-09-09",
+      "units_sold": 0,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 4.557,
+      "est_lost_units": 4.557,
+      "est_lost_revenue": 100.93
+    },
+    {
+      "date": "2025-09-10",
+      "units_sold": 0,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 4.696,
+      "est_lost_units": 4.696,
+      "est_lost_revenue": 104.02
+    },
+    {
+      "date": "2025-09-11",
+      "units_sold": 3,
+      "on_hand_end_of_day": 48,
+      "flagged": false,
+      "expected_demand": 5.888,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-09-12",
+      "units_sold": 1,
+      "on_hand_end_of_day": 47,
+      "flagged": false,
+      "expected_demand": 7.718,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-09-13",
+      "units_sold": 10,
+      "on_hand_end_of_day": 37,
+      "flagged": false,
+      "expected_demand": 8.198,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-09-14",
+      "units_sold": 10,
+      "on_hand_end_of_day": 27,
+      "flagged": false,
+      "expected_demand": 7.442,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-09-15",
+      "units_sold": 7,
+      "on_hand_end_of_day": 20,
+      "flagged": false,
+      "expected_demand": 6.277,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-09-16",
+      "units_sold": 8,
+      "on_hand_end_of_day": 12,
+      "flagged": false,
+      "expected_demand": 4.928,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-09-17",
+      "units_sold": 2,
+      "on_hand_end_of_day": 10,
+      "flagged": false,
+      "expected_demand": 5.024,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-09-18",
+      "units_sold": 4,
+      "on_hand_end_of_day": 37,
+      "flagged": false,
+      "expected_demand": 5.914,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-09-19",
+      "units_sold": 7,
+      "on_hand_end_of_day": 30,
+      "flagged": false,
+      "expected_demand": 7.246,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-09-20",
+      "units_sold": 6,
+      "on_hand_end_of_day": 24,
+      "flagged": false,
+      "expected_demand": 7.842,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-09-21",
+      "units_sold": 3,
+      "on_hand_end_of_day": 21,
+      "flagged": false,
+      "expected_demand": 7.514,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-09-22",
+      "units_sold": 11,
+      "on_hand_end_of_day": 10,
+      "flagged": false,
+      "expected_demand": 6.135,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-09-23",
+      "units_sold": 8,
+      "on_hand_end_of_day": 2,
+      "flagged": false,
+      "expected_demand": 4.953,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-09-24",
+      "units_sold": 1,
+      "on_hand_end_of_day": 1,
+      "flagged": false,
+      "expected_demand": 5.28,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-09-25",
+      "units_sold": 6,
+      "on_hand_end_of_day": 36,
+      "flagged": false,
+      "expected_demand": 6.322,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-09-26",
+      "units_sold": 5,
+      "on_hand_end_of_day": 31,
+      "flagged": false,
+      "expected_demand": 8.106,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-09-27",
+      "units_sold": 14,
+      "on_hand_end_of_day": 17,
+      "flagged": false,
+      "expected_demand": 8.398,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-09-28",
+      "units_sold": 7,
+      "on_hand_end_of_day": 10,
+      "flagged": false,
+      "expected_demand": 7.861,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-09-29",
+      "units_sold": 3,
+      "on_hand_end_of_day": 7,
+      "flagged": false,
+      "expected_demand": 6.563,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-09-30",
+      "units_sold": 4,
+      "on_hand_end_of_day": 3,
+      "flagged": false,
+      "expected_demand": 5.162,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-10-01",
+      "units_sold": 2,
+      "on_hand_end_of_day": 1,
+      "flagged": false,
+      "expected_demand": 5.077,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-10-02",
+      "units_sold": 3,
+      "on_hand_end_of_day": 42,
+      "flagged": false,
+      "expected_demand": 6.092,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-10-03",
+      "units_sold": 8,
+      "on_hand_end_of_day": 34,
+      "flagged": false,
+      "expected_demand": 7.575,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-10-04",
+      "units_sold": 6,
+      "on_hand_end_of_day": 28,
+      "flagged": false,
+      "expected_demand": 8.092,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-10-05",
+      "units_sold": 3,
+      "on_hand_end_of_day": 25,
+      "flagged": false,
+      "expected_demand": 7.554,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-10-06",
+      "units_sold": 13,
+      "on_hand_end_of_day": 12,
+      "flagged": false,
+      "expected_demand": 6.13,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-10-07",
+      "units_sold": 5,
+      "on_hand_end_of_day": 7,
+      "flagged": false,
+      "expected_demand": 4.999,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-10-08",
+      "units_sold": 7,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 5.096,
+      "est_lost_units": 2.164,
+      "est_lost_revenue": 47.92
+    },
+    {
+      "date": "2025-10-09",
+      "units_sold": 12,
+      "on_hand_end_of_day": 27,
+      "flagged": false,
+      "expected_demand": 6.057,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-10-10",
+      "units_sold": 23,
+      "on_hand_end_of_day": 4,
+      "flagged": false,
+      "expected_demand": 7.453,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-10-11",
+      "units_sold": 4,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 8.702,
+      "est_lost_units": 5.625,
+      "est_lost_revenue": 124.6
+    },
+    {
+      "date": "2025-10-12",
+      "units_sold": 0,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 7.911,
+      "est_lost_units": 7.911,
+      "est_lost_revenue": 175.22
+    },
+    {
+      "date": "2025-10-13",
+      "units_sold": 0,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 6.573,
+      "est_lost_units": 6.573,
+      "est_lost_revenue": 145.59
+    },
+    {
+      "date": "2025-10-14",
+      "units_sold": 0,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 5.222,
+      "est_lost_units": 5.222,
+      "est_lost_revenue": 115.66
+    },
+    {
+      "date": "2025-10-15",
+      "units_sold": 0,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 5.259,
+      "est_lost_units": 5.259,
+      "est_lost_revenue": 116.49
+    },
+    {
+      "date": "2025-10-16",
+      "units_sold": 2,
+      "on_hand_end_of_day": 49,
+      "flagged": false,
+      "expected_demand": 6.644,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-10-17",
+      "units_sold": 8,
+      "on_hand_end_of_day": 41,
+      "flagged": false,
+      "expected_demand": 8.067,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-10-18",
+      "units_sold": 6,
+      "on_hand_end_of_day": 35,
+      "flagged": false,
+      "expected_demand": 8.597,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-10-19",
+      "units_sold": 17,
+      "on_hand_end_of_day": 18,
+      "flagged": false,
+      "expected_demand": 7.561,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-10-20",
+      "units_sold": 6,
+      "on_hand_end_of_day": 12,
+      "flagged": false,
+      "expected_demand": 6.657,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-10-21",
+      "units_sold": 12,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 5.203,
+      "est_lost_units": 1.762,
+      "est_lost_revenue": 39.04
+    },
+    {
+      "date": "2025-10-22",
+      "units_sold": 0,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 5.237,
+      "est_lost_units": 5.237,
+      "est_lost_revenue": 115.99
+    },
+    {
+      "date": "2025-10-23",
+      "units_sold": 5,
+      "on_hand_end_of_day": 34,
+      "flagged": false,
+      "expected_demand": 6.427,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-10-24",
+      "units_sold": 13,
+      "on_hand_end_of_day": 21,
+      "flagged": false,
+      "expected_demand": 8.057,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-10-25",
+      "units_sold": 1,
+      "on_hand_end_of_day": 20,
+      "flagged": false,
+      "expected_demand": 9.047,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-10-26",
+      "units_sold": 5,
+      "on_hand_end_of_day": 15,
+      "flagged": false,
+      "expected_demand": 8.028,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-10-27",
+      "units_sold": 1,
+      "on_hand_end_of_day": 14,
+      "flagged": false,
+      "expected_demand": 6.876,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-10-28",
+      "units_sold": 3,
+      "on_hand_end_of_day": 11,
+      "flagged": false,
+      "expected_demand": 5.494,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-10-29",
+      "units_sold": 3,
+      "on_hand_end_of_day": 8,
+      "flagged": false,
+      "expected_demand": 5.645,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-10-30",
+      "units_sold": 5,
+      "on_hand_end_of_day": 40,
+      "flagged": false,
+      "expected_demand": 6.984,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-10-31",
+      "units_sold": 9,
+      "on_hand_end_of_day": 31,
+      "flagged": false,
+      "expected_demand": 8.676,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-11-01",
+      "units_sold": 11,
+      "on_hand_end_of_day": 20,
+      "flagged": false,
+      "expected_demand": 9.28,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-11-02",
+      "units_sold": 18,
+      "on_hand_end_of_day": 2,
+      "flagged": false,
+      "expected_demand": 8.616,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-11-03",
+      "units_sold": 2,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 7.545,
+      "est_lost_units": 5.83,
+      "est_lost_revenue": 129.14
+    },
+    {
+      "date": "2025-11-04",
+      "units_sold": 0,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 5.723,
+      "est_lost_units": 5.723,
+      "est_lost_revenue": 126.76
+    },
+    {
+      "date": "2025-11-05",
+      "units_sold": 0,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 5.855,
+      "est_lost_units": 5.855,
+      "est_lost_revenue": 129.68
+    },
+    {
+      "date": "2025-11-06",
+      "units_sold": 9,
+      "on_hand_end_of_day": 42,
+      "flagged": false,
+      "expected_demand": 6.98,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-11-07",
+      "units_sold": 8,
+      "on_hand_end_of_day": 34,
+      "flagged": false,
+      "expected_demand": 8.499,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-11-08",
+      "units_sold": 17,
+      "on_hand_end_of_day": 17,
+      "flagged": false,
+      "expected_demand": 8.474,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-11-09",
+      "units_sold": 8,
+      "on_hand_end_of_day": 9,
+      "flagged": false,
+      "expected_demand": 7.91,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-11-10",
+      "units_sold": 4,
+      "on_hand_end_of_day": 5,
+      "flagged": false,
+      "expected_demand": 6.644,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-11-11",
+      "units_sold": 5,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 5.251,
+      "est_lost_units": 2.624,
+      "est_lost_revenue": 58.13
+    },
+    {
+      "date": "2025-11-12",
+      "units_sold": 0,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 8.464,
+      "est_lost_units": 8.464,
+      "est_lost_revenue": 159.48
+    },
+    {
+      "date": "2025-11-13",
+      "units_sold": 19,
+      "on_hand_end_of_day": 27,
+      "flagged": false,
+      "expected_demand": 9.833,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-11-14",
+      "units_sold": 3,
+      "on_hand_end_of_day": 24,
+      "flagged": false,
+      "expected_demand": 12.993,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-11-15",
+      "units_sold": 4,
+      "on_hand_end_of_day": 20,
+      "flagged": false,
+      "expected_demand": 14.011,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-11-16",
+      "units_sold": 8,
+      "on_hand_end_of_day": 12,
+      "flagged": false,
+      "expected_demand": 12.77,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-11-17",
+      "units_sold": 10,
+      "on_hand_end_of_day": 2,
+      "flagged": false,
+      "expected_demand": 10.377,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-11-18",
+      "units_sold": 2,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 8.266,
+      "est_lost_units": 6.509,
+      "est_lost_revenue": 122.63
+    },
+    {
+      "date": "2025-11-19",
+      "units_sold": 0,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 10.855,
+      "est_lost_units": 10.855,
+      "est_lost_revenue": 176.39
+    },
+    {
+      "date": "2025-11-20",
+      "units_sold": 11,
+      "on_hand_end_of_day": 38,
+      "flagged": false,
+      "expected_demand": 13.181,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-11-21",
+      "units_sold": 34,
+      "on_hand_end_of_day": 4,
+      "flagged": false,
+      "expected_demand": 15.817,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-11-22",
+      "units_sold": 4,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 16.793,
+      "est_lost_units": 13.072,
+      "est_lost_revenue": 212.41
+    },
+    {
+      "date": "2025-11-23",
+      "units_sold": 0,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 15.622,
+      "est_lost_units": 15.622,
+      "est_lost_revenue": 253.85
+    },
+    {
+      "date": "2025-11-24",
+      "units_sold": 0,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 13.466,
+      "est_lost_units": 13.466,
+      "est_lost_revenue": 218.81
+    },
+    {
+      "date": "2025-11-25",
+      "units_sold": 0,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 10.774,
+      "est_lost_units": 10.774,
+      "est_lost_revenue": 175.08
+    },
+    {
+      "date": "2025-11-26",
+      "units_sold": 0,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 5.523,
+      "est_lost_units": 5.523,
+      "est_lost_revenue": 122.33
+    },
+    {
+      "date": "2025-11-27",
+      "units_sold": 11,
+      "on_hand_end_of_day": 40,
+      "flagged": false,
+      "expected_demand": 6.56,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-11-28",
+      "units_sold": 6,
+      "on_hand_end_of_day": 34,
+      "flagged": false,
+      "expected_demand": 8.416,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-11-29",
+      "units_sold": 9,
+      "on_hand_end_of_day": 25,
+      "flagged": false,
+      "expected_demand": 8.94,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-11-30",
+      "units_sold": 19,
+      "on_hand_end_of_day": 6,
+      "flagged": false,
+      "expected_demand": 7.8,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-12-01",
+      "units_sold": 5,
+      "on_hand_end_of_day": 1,
+      "flagged": false,
+      "expected_demand": 6.645,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-12-02",
+      "units_sold": 0,
+      "on_hand_end_of_day": 1,
+      "flagged": false,
+      "expected_demand": 5.401,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-12-03",
+      "units_sold": 1,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 5.353,
+      "est_lost_units": 4.497,
+      "est_lost_revenue": 99.62
+    },
+    {
+      "date": "2025-12-04",
+      "units_sold": 7,
+      "on_hand_end_of_day": 43,
+      "flagged": false,
+      "expected_demand": 6.416,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-12-05",
+      "units_sold": 5,
+      "on_hand_end_of_day": 38,
+      "flagged": false,
+      "expected_demand": 7.999,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-12-06",
+      "units_sold": 10,
+      "on_hand_end_of_day": 28,
+      "flagged": false,
+      "expected_demand": 8.438,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-12-07",
+      "units_sold": 7,
+      "on_hand_end_of_day": 21,
+      "flagged": false,
+      "expected_demand": 7.517,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-12-08",
+      "units_sold": 3,
+      "on_hand_end_of_day": 18,
+      "flagged": false,
+      "expected_demand": 6.417,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-12-09",
+      "units_sold": 6,
+      "on_hand_end_of_day": 12,
+      "flagged": false,
+      "expected_demand": 5.049,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-12-10",
+      "units_sold": 8,
+      "on_hand_end_of_day": 4,
+      "flagged": false,
+      "expected_demand": 7.997,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-12-11",
+      "units_sold": 5,
+      "on_hand_end_of_day": 32,
+      "flagged": false,
+      "expected_demand": 9.763,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-12-12",
+      "units_sold": 14,
+      "on_hand_end_of_day": 18,
+      "flagged": false,
+      "expected_demand": 11.504,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-12-13",
+      "units_sold": 17,
+      "on_hand_end_of_day": 1,
+      "flagged": false,
+      "expected_demand": 12.596,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-12-14",
+      "units_sold": 1,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 11.912,
+      "est_lost_units": 10.939,
+      "est_lost_revenue": 208.48
+    },
+    {
+      "date": "2025-12-15",
+      "units_sold": 0,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 10.171,
+      "est_lost_units": 10.171,
+      "est_lost_revenue": 193.84
+    },
+    {
+      "date": "2025-12-16",
+      "units_sold": 0,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 8.105,
+      "est_lost_units": 8.105,
+      "est_lost_revenue": 154.46
+    },
+    {
+      "date": "2025-12-17",
+      "units_sold": 0,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 5.351,
+      "est_lost_units": 5.351,
+      "est_lost_revenue": 118.52
+    },
+    {
+      "date": "2025-12-18",
+      "units_sold": 8,
+      "on_hand_end_of_day": 43,
+      "flagged": false,
+      "expected_demand": 6.368,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-12-19",
+      "units_sold": 5,
+      "on_hand_end_of_day": 38,
+      "flagged": false,
+      "expected_demand": 8.18,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-12-20",
+      "units_sold": 1,
+      "on_hand_end_of_day": 37,
+      "flagged": false,
+      "expected_demand": 8.567,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-12-21",
+      "units_sold": 7,
+      "on_hand_end_of_day": 30,
+      "flagged": false,
+      "expected_demand": 7.547,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-12-22",
+      "units_sold": 10,
+      "on_hand_end_of_day": 20,
+      "flagged": false,
+      "expected_demand": 6.184,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-12-23",
+      "units_sold": 2,
+      "on_hand_end_of_day": 18,
+      "flagged": false,
+      "expected_demand": 5.179,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-12-24",
+      "units_sold": 17,
+      "on_hand_end_of_day": 1,
+      "flagged": false,
+      "expected_demand": 10.093,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-12-25",
+      "units_sold": 10,
+      "on_hand_end_of_day": 22,
+      "flagged": false,
+      "expected_demand": 12.582,
+      "est_lost_units": 0.0,
+      "est_lost_revenue": 0.0
+    },
+    {
+      "date": "2025-12-26",
+      "units_sold": 22,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 14.997,
+      "est_lost_units": 5.432,
+      "est_lost_revenue": 88.91
+    },
+    {
+      "date": "2025-12-27",
+      "units_sold": 0,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 16.226,
+      "est_lost_units": 16.226,
+      "est_lost_revenue": 265.57
+    },
+    {
+      "date": "2025-12-28",
+      "units_sold": 0,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 14.712,
+      "est_lost_units": 14.712,
+      "est_lost_revenue": 240.78
+    },
+    {
+      "date": "2025-12-29",
+      "units_sold": 0,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 11.407,
+      "est_lost_units": 11.407,
+      "est_lost_revenue": 186.7
+    },
+    {
+      "date": "2025-12-30",
+      "units_sold": 0,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 9.131,
+      "est_lost_units": 9.131,
+      "est_lost_revenue": 149.44
+    },
+    {
+      "date": "2025-12-31",
+      "units_sold": 0,
+      "on_hand_end_of_day": 0,
+      "flagged": true,
+      "expected_demand": 4.87,
+      "est_lost_units": 4.87,
+      "est_lost_revenue": 107.86
+    }
+  ],
+  "caveats": [
+    "Synthetic data: figures are not real-world revenue impact.",
+    "Lost revenue is an estimate of demand that went unserved because stock ran out; it is not a measured quantity."
+  ]
+}

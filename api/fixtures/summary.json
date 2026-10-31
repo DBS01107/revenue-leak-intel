@@ -1,0 +1,45 @@
+{
+  "dataset_id": "demo-baseline",
+  "is_synthetic": true,
+  "method": {
+    "method_id": "covariate_cond",
+    "version": "1"
+  },
+  "period": {
+    "start": "2025-01-01",
+    "end": "2025-12-31"
+  },
+  "observed_revenue": 1730246.29,
+  "lost_units": {
+    "value": 6648.97,
+    "sd": 676.84,
+    "lower": 5535.67,
+    "upper": 7762.26,
+    "interval_level": 0.9,
+    "interval_basis": "normal_provisional"
+  },
+  "lost_revenue": {
+    "value": 116026.98,
+    "sd": 11896.19,
+    "lower": 96459.49,
+    "upper": 135594.48,
+    "interval_level": 0.9,
+    "interval_basis": "normal_provisional"
+  },
+  "lost_margin": {
+    "value": 32769.29,
+    "sd": 3364.23,
+    "lower": 27235.62,
+    "upper": 38302.96,
+    "interval_level": 0.9,
+    "interval_basis": "normal_provisional"
+  },
+  "flagged_days": 7582,
+  "series_count": 250,
+  "series_with_stockouts": 233,
+  "low_confidence_revenue_share": 0.0641,
+  "caveats": [
+    "Synthetic data: figures are not real-world revenue impact.",
+    "Lost revenue is an estimate of demand that went unserved because stock ran out; it is not a measured quantity."
+  ]
+}

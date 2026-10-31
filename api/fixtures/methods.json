@@ -1,0 +1,34 @@
+{
+  "items": [
+    {
+      "method_id": "covariate_cond",
+      "version": "1",
+      "status": "stable",
+      "is_default": true,
+      "description": "Censoring-aware expected lost sales with weekday and promo adjustment.",
+      "requires": [
+        "on_hand_end_of_day"
+      ],
+      "known_limitations": [
+        "In simulation, totals run about 5-6% low (up to ~15% low for slow movers).",
+        "Interval widths are provisional and include a model-error allowance.",
+        "Stockout detection is day-level (end-of-day stock of zero)."
+      ]
+    },
+    {
+      "method_id": "fraction_aware",
+      "version": "1",
+      "status": "experimental",
+      "is_default": false,
+      "description": "As covariate_cond, plus sell-out timing from in_stock_fraction.",
+      "requires": [
+        "on_hand_end_of_day",
+        "in_stock_fraction"
+      ],
+      "known_limitations": [
+        "Assumes uniform customer arrivals through the day; biased when that is wrong.",
+        "Small gain over covariate_cond when the assumption holds."
+      ]
+    }
+  ]
+}

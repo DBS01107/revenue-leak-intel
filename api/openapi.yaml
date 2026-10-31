@@ -1,0 +1,292 @@
+openapi: 3.1.0
+info:
+  title: Atlas API
+  version: 0.1.0
+  description: >
+    Read-only API for stockout-driven lost-revenue estimates (decision support only).
+    Every estimate is an Estimate object carrying an interval; intervals are PROVISIONAL
+    (interval_basis = normal_provisional) and must not be read as guaranteed coverage.
+    Responses for synthetic datasets carry is_synthetic = true and must never be presented
+    as real-world impact. Currency is whatever the dataset's price columns use; v1 does not
+    convert or label currencies.
+servers:
+  - url: http://127.0.0.1:8000
+paths:
+  /v1/health:
+    get:
+      summary: Liveness and version
+      operationId: getHealth
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/Health"}}}}
+  /v1/methods:
+    get:
+      summary: Available estimation methods and their known limitations
+      operationId: listMethods
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/MethodList"}}}}
+  /v1/datasets:
+    get:
+      summary: List datasets
+      operationId: listDatasets
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/DatasetList"}}}}
+  /v1/datasets/{dataset_id}/quality:
+    get:
+      summary: Data-contract validation report
+      operationId: getQuality
+      parameters: [{$ref: "#/components/parameters/DatasetId"}]
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/Quality"}}}}
+        "404": {$ref: "#/components/responses/Error"}
+  /v1/datasets/{dataset_id}/summary:
+    get:
+      summary: Headline numbers for a dataset
+      operationId: getSummary
+      parameters:
+        - $ref: "#/components/parameters/DatasetId"
+        - $ref: "#/components/parameters/Method"
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/Summary"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /v1/datasets/{dataset_id}/timeseries:
+    get:
+      summary: Observed and estimated lost revenue over time
+      operationId: getTimeseries
+      parameters:
+        - $ref: "#/components/parameters/DatasetId"
+        - $ref: "#/components/parameters/Method"
+        - {name: granularity, in: query, schema: {type: string, enum: [week, month], default: week}}
+        - {name: store_id, in: query, schema: {type: string}}
+        - {name: sku_id, in: query, schema: {type: string}}
+        - {name: from, in: query, schema: {type: string, format: date}}
+        - {name: to, in: query, schema: {type: string, format: date}}
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/Timeseries"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /v1/datasets/{dataset_id}/opportunities:
+    get:
+      summary: Ranked store-SKU stockout opportunities
+      description: >
+        sort=lost_revenue ranks by the point estimate; sort=lost_revenue_lower ranks by the
+        interval's lower bound (a conservative, uncertainty-aware ranking).
+      operationId: listOpportunities
+      parameters:
+        - $ref: "#/components/parameters/DatasetId"
+        - $ref: "#/components/parameters/Method"
+        - {name: sort, in: query, schema: {type: string, enum: [lost_revenue, lost_revenue_lower, lost_units, flagged_days], default: lost_revenue}}
+        - {name: store_id, in: query, schema: {type: string}}
+        - {name: sku_id, in: query, schema: {type: string}}
+        - {name: from, in: query, schema: {type: string, format: date}}
+        - {name: to, in: query, schema: {type: string, format: date}}
+        - {name: min_lost_revenue, in: query, schema: {type: number, default: 0}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 500, default: 50}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/OpportunityList"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /v1/datasets/{dataset_id}/opportunities/{store_id}/{sku_id}:
+    get:
+      summary: One store-SKU with its daily series
+      operationId: getOpportunity
+      parameters:
+        - $ref: "#/components/parameters/DatasetId"
+        - {name: store_id, in: path, required: true, schema: {type: string}}
+        - {name: sku_id, in: path, required: true, schema: {type: string}}
+        - $ref: "#/components/parameters/Method"
+        - {name: from, in: query, schema: {type: string, format: date}}
+        - {name: to, in: query, schema: {type: string, format: date}}
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/OpportunityDetail"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+components:
+  parameters:
+    DatasetId: {name: dataset_id, in: path, required: true, schema: {type: string}}
+    Method:
+      name: method
+      in: query
+      description: Estimation method id; see /v1/methods. Defaults to the stable method.
+      schema: {type: string, enum: [covariate_cond, fraction_aware], default: covariate_cond}
+  responses:
+    Error:
+      description: Error
+      content: {application/json: {schema: {$ref: "#/components/schemas/ErrorBody"}}}
+  schemas:
+    ErrorBody:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties: {code: {type: string}, message: {type: string}}
+    Health:
+      type: object
+      required: [status, version, api_version]
+      properties: {status: {type: string, enum: [ok]}, version: {type: string}, api_version: {type: string}}
+    MethodRef:
+      type: object
+      required: [method_id, version]
+      properties: {method_id: {type: string}, version: {type: string}}
+    MethodInfo:
+      type: object
+      required: [method_id, version, status, is_default, description, requires, known_limitations]
+      properties:
+        method_id: {type: string}
+        version: {type: string}
+        status: {type: string, enum: [stable, experimental]}
+        is_default: {type: boolean}
+        description: {type: string}
+        requires: {type: array, items: {type: string}}
+        known_limitations: {type: array, items: {type: string}}
+    MethodList:
+      type: object
+      required: [items]
+      properties: {items: {type: array, items: {$ref: "#/components/schemas/MethodInfo"}}}
+    Estimate:
+      type: object
+      description: >
+        Point estimate with a two-sided interval (lower clipped at 0). sd is the effective
+        sd behind the interval, after the provisional inflation and model-error allowance.
+      required: [value, sd, lower, upper, interval_level, interval_basis]
+      properties:
+        value: {type: number}
+        sd: {type: number}
+        lower: {type: number}
+        upper: {type: number}
+        interval_level: {type: number}
+        interval_basis: {type: string, enum: [normal_provisional]}
+    DatasetInfo:
+      type: object
+      required: [dataset_id, name, is_synthetic, tier, n_stores, n_skus, start_date, end_date, n_rows]
+      properties:
+        dataset_id: {type: string}
+        name: {type: string}
+        is_synthetic: {type: boolean}
+        tier: {type: integer, enum: [1, 2, 3]}
+        n_stores: {type: integer}
+        n_skus: {type: integer}
+        start_date: {type: string, format: date}
+        end_date: {type: string, format: date}
+        n_rows: {type: integer}
+    DatasetList:
+      type: object
+      required: [items]
+      properties: {items: {type: array, items: {$ref: "#/components/schemas/DatasetInfo"}}}
+    Issue:
+      type: object
+      required: [code, message, count]
+      properties: {code: {type: string}, message: {type: string}, count: {type: integer}}
+    Quality:
+      type: object
+      required: [dataset_id, tier, ok, errors, warnings]
+      properties:
+        dataset_id: {type: string}
+        tier: {type: integer}
+        ok: {type: boolean}
+        errors: {type: array, items: {$ref: "#/components/schemas/Issue"}}
+        warnings: {type: array, items: {$ref: "#/components/schemas/Issue"}}
+    Period:
+      type: object
+      required: [start, end]
+      properties: {start: {type: string, format: date}, end: {type: string, format: date}}
+    Summary:
+      type: object
+      required: [dataset_id, is_synthetic, method, period, observed_revenue, lost_units, lost_revenue, lost_margin, flagged_days, series_count, series_with_stockouts, low_confidence_revenue_share, caveats]
+      properties:
+        dataset_id: {type: string}
+        is_synthetic: {type: boolean}
+        method: {$ref: "#/components/schemas/MethodRef"}
+        period: {$ref: "#/components/schemas/Period"}
+        observed_revenue: {type: number}
+        lost_units: {$ref: "#/components/schemas/Estimate"}
+        lost_revenue: {$ref: "#/components/schemas/Estimate"}
+        lost_margin:
+          description: Null unless the dataset has unit_cost (tier 3).
+          oneOf: [{$ref: "#/components/schemas/Estimate"}, {type: "null"}]
+        flagged_days: {type: integer}
+        series_count: {type: integer}
+        series_with_stockouts: {type: integer}
+        low_confidence_revenue_share:
+          type: number
+          description: Share of estimated lost revenue coming from low-confidence series.
+        caveats: {type: array, items: {type: string}}
+    TimePoint:
+      type: object
+      required: [period_start, observed_revenue, lost_revenue, flagged_days]
+      properties:
+        period_start: {type: string, format: date}
+        observed_revenue: {type: number}
+        lost_revenue: {$ref: "#/components/schemas/Estimate"}
+        flagged_days: {type: integer}
+    Timeseries:
+      type: object
+      required: [dataset_id, method, granularity, points]
+      properties:
+        dataset_id: {type: string}
+        method: {$ref: "#/components/schemas/MethodRef"}
+        granularity: {type: string, enum: [week, month]}
+        points: {type: array, items: {$ref: "#/components/schemas/TimePoint"}}
+    Confidence:
+      type: string
+      enum: [high, medium, low]
+      description: Provisional label from interval width, sales velocity and flagged-day count.
+    Opportunity:
+      type: object
+      required: [rank, store_id, sku_id, flagged_days, lost_units, lost_revenue, lost_margin, confidence, confidence_reasons]
+      properties:
+        rank: {type: integer}
+        store_id: {type: string}
+        sku_id: {type: string}
+        flagged_days: {type: integer}
+        lost_units: {$ref: "#/components/schemas/Estimate"}
+        lost_revenue: {$ref: "#/components/schemas/Estimate"}
+        lost_margin:
+          oneOf: [{$ref: "#/components/schemas/Estimate"}, {type: "null"}]
+        confidence: {$ref: "#/components/schemas/Confidence"}
+        confidence_reasons:
+          type: array
+          items: {type: string, enum: [slow_mover, few_flagged_days, wide_interval]}
+    OpportunityList:
+      type: object
+      required: [dataset_id, method, sort, total, limit, offset, items, caveats]
+      properties:
+        dataset_id: {type: string}
+        method: {$ref: "#/components/schemas/MethodRef"}
+        sort: {type: string}
+        total: {type: integer}
+        limit: {type: integer}
+        offset: {type: integer}
+        items: {type: array, items: {$ref: "#/components/schemas/Opportunity"}}
+        caveats: {type: array, items: {type: string}}
+    DayRecord:
+      type: object
+      required: [date, units_sold, on_hand_end_of_day, flagged, expected_demand, est_lost_units, est_lost_revenue]
+      properties:
+        date: {type: string, format: date}
+        units_sold: {type: integer}
+        on_hand_end_of_day: {type: integer}
+        flagged: {type: boolean}
+        expected_demand: {type: number}
+        est_lost_units: {type: number}
+        est_lost_revenue: {type: number}
+    OpportunityDetail:
+      type: object
+      required: [dataset_id, method, store_id, sku_id, flagged_days, lost_units, lost_revenue, lost_margin, confidence, confidence_reasons, days, caveats]
+      properties:
+        dataset_id: {type: string}
+        method: {$ref: "#/components/schemas/MethodRef"}
+        store_id: {type: string}
+        sku_id: {type: string}
+        flagged_days: {type: integer}
+        lost_units: {$ref: "#/components/schemas/Estimate"}
+        lost_revenue: {$ref: "#/components/schemas/Estimate"}
+        lost_margin:
+          oneOf: [{$ref: "#/components/schemas/Estimate"}, {type: "null"}]
+        confidence: {$ref: "#/components/schemas/Confidence"}
+        confidence_reasons: {type: array, items: {type: string}}
+        days: {type: array, items: {$ref: "#/components/schemas/DayRecord"}}
+        caveats: {type: array, items: {type: string}}
