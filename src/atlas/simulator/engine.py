@@ -40,6 +40,25 @@ class SimulationResult:
     truth: pd.DataFrame
 
 
+def _level_drift(cfg: SimConfig, shape: tuple[int, int, int]) -> np.ndarray:
+    """Mean-one multiplicative local level: exp of a mean-reverting (AR(1)) log-level.
+
+    Uses its own RNG stream (child 1 of the seed), so the main draws are never shifted and
+    worlds with level_drift_sigma == 0 are unchanged.
+    """
+    t_dim = shape[2]
+    sigma = cfg.demand.level_drift_sigma
+    phi = 0.5 ** (1.0 / cfg.demand.level_drift_halflife_days)
+    rng_drift = np.random.default_rng(np.random.SeedSequence(cfg.seed).spawn(2)[1])
+    eps = rng_drift.standard_normal(shape)
+    x = np.empty(shape)
+    x[:, :, 0] = sigma * eps[:, :, 0]
+    innovation_sd = sigma * np.sqrt(1.0 - phi**2)
+    for t in range(1, t_dim):
+        x[:, :, t] = phi * x[:, :, t - 1] + innovation_sd * eps[:, :, t]
+    return np.exp(x - sigma**2 / 2.0)
+
+
 def simulate(cfg: SimConfig) -> SimulationResult:
     rng = np.random.default_rng(cfg.seed)
     S, K, T = cfg.n_stores, cfg.n_skus, cfg.n_days
@@ -77,6 +96,8 @@ def simulate(cfg: SimConfig) -> SimulationResult:
         * yearly[None, :, :]
         * (1 + promo.lift_per_discount * discount)
     )  # latent expected demand [S, K, T]
+    if dem.level_drift_sigma > 0:
+        rate = rate * _level_drift(cfg, (S, K, T))
     gamma = rng.gamma(dem.overdispersion_shape, 1 / dem.overdispersion_shape, size=(S, K, T))
     demand = rng.poisson(rate * gamma).astype(np.int64)  # true demand (negative binomial)
 

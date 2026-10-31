@@ -149,3 +149,26 @@ def test_in_stock_fraction_does_not_reveal_true_demand_exactly():
 def test_in_stock_fraction_valid_range():
     frac = simulate(SMALL).truth["true_in_stock_fraction"].to_numpy()
     assert ((frac >= 0) & (frac <= 1)).all()
+
+
+def test_arrival_skew_changes_only_the_sell_out_clock_time():
+    base = simulate(SMALL)
+    morning = simulate(dataclasses.replace(SMALL, demand=dataclasses.replace(SMALL.demand, arrival_skew=0.5)))
+    evening = simulate(dataclasses.replace(SMALL, demand=dataclasses.replace(SMALL.demand, arrival_skew=2.0)))
+    # demand, sales and stock are untouched
+    for other in (morning, evening):
+        pd.testing.assert_series_equal(base.observations["units_sold"], other.observations["units_sold"])
+        pd.testing.assert_series_equal(
+            base.observations["on_hand_end_of_day"], other.observations["on_hand_end_of_day"]
+        )
+    out = (base.observations["on_hand_end_of_day"] == 0) & (base.observations["units_sold"] >= 1)
+
+    def mean_frac(result):
+        return result.observations.loc[out, "in_stock_fraction"].mean()
+
+    assert mean_frac(morning) < mean_frac(base) < mean_frac(evening)  # morning-heavy arrivals sell out earlier on the clock
+
+
+def test_arrival_skew_must_be_positive():
+    with pytest.raises(ValueError):
+        SimConfig(demand=dataclasses.replace(SMALL.demand, arrival_skew=0.0))

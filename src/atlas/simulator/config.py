@@ -31,6 +31,11 @@ class DemandConfig:
     # x ** arrival_skew. 1.0 = uniform; < 1 = morning-heavy; > 1 = evening-heavy. Only affects
     # the in_stock_fraction field (clock time of sell-out), never demand or sales.
     arrival_skew: float = 1.0
+    # Slow-moving local demand level (stress scenario). Each store-SKU gets a mean-reverting
+    # log-level multiplier with stationary sd `level_drift_sigma` and the given half-life.
+    # 0 = off: output is then identical to a world without this option.
+    level_drift_sigma: float = 0.0
+    level_drift_halflife_days: float = 30.0
 
     def __post_init__(self) -> None:
         _require(self.base_rate_median > 0, "demand.base_rate_median must be > 0")
@@ -41,6 +46,8 @@ class DemandConfig:
         _require(0 <= self.yearly_amplitude < 1, "demand.yearly_amplitude must be in [0, 1)")
         _require(self.overdispersion_shape > 0, "demand.overdispersion_shape must be > 0")
         _require(self.arrival_skew > 0, "demand.arrival_skew must be > 0")
+        _require(self.level_drift_sigma >= 0, "demand.level_drift_sigma must be >= 0")
+        _require(self.level_drift_halflife_days > 0, "demand.level_drift_halflife_days must be > 0")
 
 
 @dataclass(frozen=True)
