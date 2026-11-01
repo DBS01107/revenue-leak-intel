@@ -44,3 +44,53 @@ Regenerate fixtures after a contract change:
 
 Read-only; one demo dataset; no upload, auth or recommended actions yet. Currency is not
 labelled. Estimates cover revenue lost to stockouts only (no churn, pricing or substitution).
+
+## Upload and persistence (v0.2)
+
+Run with persistence and no demo data:
+
+    python -m atlas.api --no-demo --data-dir data/store --port 8000
+
+Upload a CSV of contract observations (tier 1, 2 or 3 columns; one contiguous daily range per store-SKU):
+
+    curl -X POST "http://127.0.0.1:8000/v1/datasets?name=Pilot%20Store&tier=3" \
+         -H "Content-Type: text/csv" --data-binary @observations.csv
+
+- `201` -> `{dataset, quality}`; the dataset is real (`is_synthetic: false`) and survives restarts.
+- `422 contract_violation` -> body includes the full `quality` report (what to fix).
+- `422 unsupported_shape` -> e.g. missing dates; v1 rejects gaps rather than guessing.
+- `409 dataset_exists` (same file uploaded twice), `413` (over 50 MB).
+- Tier 1 uploads are accepted but estimates return `422 tier_insufficient` (need stock data).
+- `DELETE /v1/datasets/{id}` removes an uploaded dataset and its stored files.
+
+## Importing a partner's file (v0.3)
+
+Real exports rarely use our column names. The offline tool checks a file and writes a
+contract-ready CSV; nothing touches the server until you upload.
+
+    cd ~/Desktop/projects/atlas/revenue-leak-intel
+    # 1. propose a mapping from the header and write a skeleton to edit
+    python -m atlas.ingest suggest partner.csv --tier 2 --write mapping.json
+    # 2. open mapping.json and fix any wrong columns. date_format is filled in when the dates are
+    #    unambiguous; if suggest prints DATE FORMAT: ambiguous, ask the retailer whether dates are
+    #    day/month or month/day, then set "date_format" (e.g. "%d/%m/%Y"). Check refuses to guess.
+    # 3. check it; --out writes the mapped contract CSV if (and only if) it can be imported
+    python -m atlas.ingest check partner.csv --mapping mapping.json --tier 2 --out mapped.csv
+    # 4. upload exactly as before
+    curl -s -X POST "http://127.0.0.1:8000/v1/datasets?name=Pilot&tier=2" \
+      -H "Content-Type: text/csv" --data-binary @mapped.csv | python -m json.tool
+
+`check` prints rows in/out, dropped rows, every assumption (for example "list_price derived"),
+the data-quality report and `can import: YES/NO`. Exit code 0 = importable, 1 = not, 2 = bad mapping.
+
+`mapping.json` fields: `columns` (contract field -> source column), optional `date_format`
+(Python strptime), and `fill_missing_days`: `reject` (default) or `zero_sales`. Use `zero_sales`
+only if the retailer confirms an absent row means no sales; it is listed as an assumption.
+Unmapped optional fields (price, discount, promo, assortment) are derived or defaulted, and
+each is listed under assumptions. The API also accepts `mapping=<url-encoded JSON>` and
+`dry_run=true` on `POST /v1/datasets`, and `POST /v1/imports/suggest`, for the frontend.
+
+## Web UI
+
+`python -m atlas.api --config configs/baseline.yaml` also serves the web UI at
+`http://127.0.0.1:8000/` (see `web/README.md`). Use `--no-web` for API only.

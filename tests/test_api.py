@@ -1,5 +1,6 @@
 import json
 import pathlib
+import tempfile
 
 import numpy as np
 import pytest
@@ -166,3 +167,208 @@ def test_server_output_is_strict_json() -> None:
     _, body = _get(f"{BASE}/opportunities", limit="50")
     json.dumps(body, allow_nan=False)  # no NaN / inf leaks
     assert np.isfinite([i["lost_revenue"]["value"] for i in body["items"]]).all()
+
+
+# ---------------------------------------------------------------- upload / persistence
+UP_CFG = SimConfig(seed=5, n_stores=2, n_skus=6, n_days=60)
+
+
+def _csv(cfg: SimConfig = UP_CFG, drop: list[str] | None = None) -> bytes:
+    obs = simulate(cfg).observations
+    if drop:
+        obs = obs.drop(columns=drop)
+    return obs.to_csv(index=False).encode("utf-8")
+
+
+def _post(store: DatasetStore, body: bytes, **q: str) -> tuple[int, dict]:
+    return handle_request(store, "POST", "/v1/datasets", {k: [v] for k, v in q.items()}, body)
+
+
+def test_upload_roundtrip_and_estimates_work() -> None:
+    store = DatasetStore()
+    status, out = _post(store, _csv(), name="Pilot Store A", tier="3")
+    assert status == 201
+    assert check(out, response_schema(SPEC, "/v1/datasets", "201", "post"), SPEC) == []
+    info = out["dataset"]
+    assert info["is_synthetic"] is False
+    assert info["dataset_id"].startswith("pilot-store-a-")
+    assert info["n_rows"] == 2 * 6 * 60
+    got, summary = handle_request(store, "GET", f"/v1/datasets/{info['dataset_id']}/summary", {})
+    assert got == 200
+    assert summary["is_synthetic"] is False
+    assert not any("Synthetic" in c for c in summary["caveats"])
+
+
+def test_upload_matches_in_memory_estimates() -> None:
+    mem = DatasetStore()
+    mem.add(Dataset("a", "a", False, 3, simulate(UP_CFG).observations))
+    up = DatasetStore()
+    _, out = _post(up, _csv(), name="x", tier="3")
+    _, s_mem = handle_request(mem, "GET", "/v1/datasets/a/summary", {})
+    _, s_up = handle_request(up, "GET", f"/v1/datasets/{out['dataset']['dataset_id']}/summary", {})
+    assert s_mem["lost_revenue"] == s_up["lost_revenue"]
+
+
+def test_upload_rejections() -> None:
+    store = DatasetStore()
+    assert _post(store, _csv(), tier="3")[0] == 400  # name missing
+    assert _post(store, _csv(), name="x")[0] == 400  # tier missing
+    assert _post(store, b"", name="x", tier="2")[0] == 400  # empty body
+    assert _post(store, b"not,a,real\n1,2,3\n", name="x", tier="2")[0] in (400, 422)
+    status, body = _post(store, _csv(drop=["on_hand_end_of_day"]), name="x", tier="2")
+    assert status == 422
+    assert body["error"]["code"] == "contract_violation"
+    assert not body["quality"]["ok"]
+    assert check(body, response_schema(SPEC, "/v1/datasets", "422", "post"), SPEC) == []
+    assert store.all() == []  # nothing stored on failure
+    good = _csv()
+    assert _post(store, good, name="dup", tier="3")[0] == 201
+    assert _post(store, good, name="dup", tier="3")[0] == 409
+
+
+def test_upload_with_date_gaps_is_rejected_not_guessed() -> None:
+    obs = simulate(UP_CFG).observations
+    gappy = obs[obs["date"] != obs["date"].iloc[10]].to_csv(index=False).encode("utf-8")
+    status, body = _post(DatasetStore(), gappy, name="gappy", tier="3")
+    assert status == 422
+    assert body["error"]["code"] in ("unsupported_shape", "contract_violation")
+
+
+def test_tier1_upload_is_stored_but_cannot_be_estimated() -> None:
+    store = DatasetStore()
+    tier1 = simulate(UP_CFG).observations.drop(
+        columns=["on_hand_end_of_day", "in_stock_fraction", "units_received", "unit_cost"]
+    )
+    status, out = _post(store, tier1.to_csv(index=False).encode("utf-8"), name="t1", tier="1")
+    assert status == 201
+    ds_id = out["dataset"]["dataset_id"]
+    got, body = handle_request(store, "GET", f"/v1/datasets/{ds_id}/summary", {})
+    assert got == 422
+    assert body["error"]["code"] == "tier_insufficient"
+
+
+def test_delete_and_protection() -> None:
+    store = DatasetStore()
+    store.add(Dataset("demo", "demo", True, 3, simulate(UP_CFG).observations))
+    _, out = _post(store, _csv(), name="mine", tier="3")
+    ds_id = out["dataset"]["dataset_id"]
+    assert handle_request(store, "DELETE", "/v1/datasets/demo", {})[0] == 403
+    status, body = handle_request(store, "DELETE", f"/v1/datasets/{ds_id}", {})
+    assert status == 200
+    schema = response_schema(SPEC, "/v1/datasets/{dataset_id}", "200", "delete")
+    assert check(body, schema, SPEC) == []
+    assert handle_request(store, "GET", f"/v1/datasets/{ds_id}", {})[0] == 404
+    assert handle_request(store, "DELETE", f"/v1/datasets/{ds_id}", {})[0] == 404
+
+
+def test_method_not_allowed_is_per_route() -> None:
+    store = _store()
+    assert handle_request(store, "POST", "/v1/health", {})[0] == 405
+    assert handle_request(store, "DELETE", "/v1/datasets", {})[0] == 405
+    assert handle_request(store, "GET", "/v1/nope", {})[0] == 404
+
+
+def test_persistence_survives_restart_and_delete_removes_files() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        first = DatasetStore(pathlib.Path(tmp))
+        _, out = _post(first, _csv(), name="kept", tier="3")
+        ds_id = out["dataset"]["dataset_id"]
+        _, before = handle_request(first, "GET", f"/v1/datasets/{ds_id}/summary", {})
+
+        second = DatasetStore(pathlib.Path(tmp))
+        assert second.load_persisted() == 1
+        _, after = handle_request(second, "GET", f"/v1/datasets/{ds_id}/summary", {})
+        assert before["lost_revenue"] == after["lost_revenue"]
+        assert after["is_synthetic"] is False
+
+        handle_request(second, "DELETE", f"/v1/datasets/{ds_id}", {})
+        assert not (pathlib.Path(tmp) / ds_id).exists()
+        assert DatasetStore(pathlib.Path(tmp)).load_persisted() == 0
+
+
+# ---------------------------------------------------------------- mapped imports
+PARTNER_MAP = {
+    "store_id": "Store Code", "sku_id": "Item", "date": "Business Date", "units_sold": "Qty",
+    "net_revenue": "Net Sales", "list_price": "MRP", "promo_flag": "Promo",
+    "discount_pct": "Disc", "in_assortment": "Active", "on_hand_end_of_day": "Closing Stock",
+    "units_received": "GRN", "unit_cost": "Cost",
+}  # fmt: skip
+
+
+def _partner_csv(drop_rows: list[int] | None = None) -> bytes:
+    obs = simulate(UP_CFG).observations
+    raw = obs.rename(columns=PARTNER_MAP)
+    raw["Business Date"] = obs["date"].dt.strftime("%d/%m/%Y")
+    if drop_rows:
+        raw = raw.drop(index=raw.index[drop_rows])
+    return raw.to_csv(index=False).encode("utf-8")
+
+
+def _mapped(store: DatasetStore, body: bytes, **extra: str) -> tuple[int, dict]:
+    spec = {"columns": PARTNER_MAP, "date_format": "%d/%m/%Y"}
+    spec.update({k: v for k, v in extra.items() if k == "fill_missing_days"})
+    query = {"name": ["Partner"], "tier": ["3"], "mapping": [json.dumps(spec)]}
+    if "dry_run" in extra:
+        query["dry_run"] = [extra["dry_run"]]
+    return handle_request(store, "POST", "/v1/datasets", query, body)
+
+
+def test_mapped_upload_matches_a_contract_upload() -> None:
+    plain, mapped = DatasetStore(), DatasetStore()
+    _, a = _post(plain, _csv(), name="x", tier="3")
+    status, b = _mapped(mapped, _partner_csv())
+    assert status == 201
+    assert check(b, response_schema(SPEC, "/v1/datasets", "201", "post"), SPEC) == []
+    assert b["mapping_report"]["assumptions"] == []
+    plain_id, mapped_id = a["dataset"]["dataset_id"], b["dataset"]["dataset_id"]
+    _, s_plain = handle_request(plain, "GET", f"/v1/datasets/{plain_id}/summary", {})
+    _, s_map = handle_request(mapped, "GET", f"/v1/datasets/{mapped_id}/summary", {})
+    assert abs(s_plain["lost_revenue"]["value"] - s_map["lost_revenue"]["value"]) < 0.05 * 60
+
+
+def test_dry_run_reports_without_storing() -> None:
+    store = DatasetStore()
+    status, out = _mapped(store, _partner_csv(), dry_run="true")
+    assert status == 200
+    assert out["dry_run"] is True
+    assert out["can_import"] is True
+    assert check(out, response_schema(SPEC, "/v1/datasets", "200", "post"), SPEC) == []
+    assert store.all() == []
+
+
+def test_dry_run_flags_gaps_and_fill_option_resolves_them() -> None:
+    store = DatasetStore()
+    body = _partner_csv(drop_rows=[10, 11])
+    _, plain = _mapped(store, body, dry_run="true")
+    assert plain["can_import"] is False
+    assert plain["shape_error"]
+    _, filled = _mapped(store, body, dry_run="true", fill_missing_days="zero_sales")
+    assert filled["can_import"] is True
+    assert filled["mapping_report"]["filled_days"] == 2
+    assert _mapped(store, body)[0] == 422  # real upload without the option is refused
+    assert _mapped(store, body, fill_missing_days="zero_sales")[0] == 201
+
+
+def test_bad_mapping_input_is_a_400() -> None:
+    store = DatasetStore()
+    q = {"name": ["x"], "tier": ["3"], "mapping": ["{not json"]}
+    status, body = handle_request(store, "POST", "/v1/datasets", q, _partner_csv())
+    assert (status, body["error"]["code"]) == (400, "bad_mapping")
+    spec = {"columns": {**PARTNER_MAP, "unit_cost": "Missing Col"}}
+    q["mapping"] = [json.dumps(spec)]
+    status, body = handle_request(store, "POST", "/v1/datasets", q, _partner_csv())
+    assert (status, body["error"]["code"]) == (400, "bad_mapping")
+    assert "Missing Col" in body["error"]["message"]
+
+
+def test_suggest_endpoint() -> None:
+    header = b"Store Code,Item,Business Date,Qty,Net Sales,Closing Stock,Remarks\n"
+    header += b"S1,K1,1/1/2025,1,2,3,x\n"
+    status, out = handle_request(
+        DatasetStore(), "POST", "/v1/imports/suggest", {"tier": ["2"]}, header
+    )
+    assert status == 200
+    assert check(out, response_schema(SPEC, "/v1/imports/suggest", "200", "post"), SPEC) == []
+    assert out["suggested_mapping"]["units_sold"] == "Qty"
+    assert out["missing_required"] == []
+    assert out["unmatched_columns"] == ["Remarks"]

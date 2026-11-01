@@ -1,0 +1,170 @@
+// Runs the real app code against the real API example responses under a fake DOM.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { main } from "../js/app.js";
+import { buttonByText, byTag, createFakeDocument, findAll } from "./fakedom.js";
+
+const fixture = (name) =>
+  JSON.parse(readFileSync(new URL(`../../api/fixtures/${name}.json`, import.meta.url), "utf8"));
+const FX = {
+  datasets: fixture("datasets"),
+  quality: fixture("quality"),
+  summary: fixture("summary"),
+  timeseries: fixture("timeseries_week"),
+  opportunities: fixture("opportunities_top20"),
+  detail: fixture("opportunity_detail"),
+};
+const DS = FX.datasets.items[0].dataset_id;
+
+function makeEnv({ datasets = FX.datasets, overrides = {} } = {}) {
+  const document = createFakeDocument(["nav", "controls", "banner", "sim", "app"]);
+  const calls = [];
+  let hash = "";
+  let listener = null;
+  const reply = (status, body) => ({ ok: status < 400, status, json: async () => body });
+  const fetchFn = async (url, opts = {}) => {
+    const method = opts.method ?? "GET";
+    calls.push(`${method} ${url}`);
+    for (const [pattern, handler] of Object.entries(overrides)) {
+      if (new RegExp(pattern).test(`${method} ${url}`)) return handler(url, opts, reply);
+    }
+    const path = url.split("?")[0];
+    if (method === "GET" && path === "/v1/datasets") return reply(200, datasets);
+    if (path.endsWith("/quality")) return reply(200, FX.quality);
+    if (path.endsWith("/summary")) return reply(200, FX.summary);
+    if (path.endsWith("/timeseries")) return reply(200, FX.timeseries);
+    if (path.endsWith("/opportunities")) return reply(200, FX.opportunities);
+    if (path.includes("/opportunities/")) return reply(200, FX.detail);
+    return reply(404, { error: { code: "not_found", message: "no route " + path } });
+  };
+  const env = {
+    document,
+    fetch: fetchFn,
+    confirm: () => true,
+    getHash: () => hash,
+    setHash: (h) => {
+      hash = "#" + h;
+      env.pending = listener();
+    },
+    onHashChange: (cb) => { listener = cb; },
+    pending: null,
+    calls,
+  };
+  return env;
+}
+
+const el = (env, id) => env.document.getElementById(id);
+
+test("overview renders KPIs, the simulated-data banner and a chart", async () => {
+  const env = makeEnv();
+  await main(env);
+  const text = el(env, "app").textContent;
+  assert.match(text, /Lost revenue \(estimate\)/);
+  assert.match(text, /116,027/);
+  assert.match(text, /estimated range 96\.5k–135\.6k/);
+  assert.match(el(env, "sim").textContent, /Simulated data/);
+  assert.ok(byTag(el(env, "app"), "path").length >= 2); // band + line
+  assert.match(el(env, "app").textContent, /not a guarantee/);
+});
+
+test("opportunities table, drill-down and back", async () => {
+  const env = makeEnv();
+  await main(env);
+  env.setHash("opportunities");
+  await env.pending;
+  const rows = byTag(el(env, "app"), "tr").filter((r) => byTag(r, "td").length === 7);
+  assert.equal(rows.length, FX.opportunities.items.length);
+  assert.match(rows[0].textContent, /S004/);
+  assert.match(el(env, "app").textContent, /Showing 1–20 of 233/);
+
+  buttonByText(rows[0], "Details").dispatch("click");
+  await env.pending;
+  const first = FX.opportunities.items[0];
+  assert.match(el(env, "app").textContent, new RegExp(`Store ${first.store_id} · SKU ${first.sku_id}`));
+  const flagged = findAll(el(env, "app"), (n) => n.attrs.class === "flag").length;
+  assert.equal(flagged, FX.detail.days.filter((d) => d.flagged).length);
+  assert.ok(env.calls.some((c) => c.includes(`/opportunities/${first.store_id}/${first.sku_id}`)));
+
+  buttonByText(el(env, "app"), "← Back to opportunities").dispatch("click");
+  await env.pending;
+  assert.match(el(env, "app").textContent, /Opportunities/);
+});
+
+test("sort and filter send the right query", async () => {
+  const env = makeEnv();
+  await main(env);
+  env.setHash("opportunities");
+  await env.pending;
+  const app = el(env, "app");
+  const [sortSel] = findAll(app, (n) => n.attrs.id === "opp-sort");
+  const [storeIn] = findAll(app, (n) => n.attrs.id === "opp-store");
+  sortSel.value = "lost_revenue_lower";
+  storeIn.value = " S004 ";
+  findAll(app, (n) => n.tag === "form")[0].dispatch("submit");
+  await new Promise((r) => setTimeout(r, 0));
+  await env.pending;
+  const last = env.calls.filter((c) => c.includes("/opportunities?")).at(-1);
+  assert.match(last, /sort=lost_revenue_lower/);
+  assert.match(last, /store_id=S004/);
+});
+
+test("uploaded dataset names cannot inject markup", async () => {
+  const evil = '<img src=x onerror="alert(1)">';
+  const datasets = { items: [{ ...FX.datasets.items[0], name: evil, uploaded: true, is_synthetic: false }] };
+  const env = makeEnv({ datasets });
+  await main(env);
+  env.setHash("data");
+  await env.pending;
+  const everything = [el(env, "controls"), el(env, "app"), el(env, "sim")];
+  for (const root of everything) assert.equal(byTag(root, "img").length, 0);
+  assert.ok(el(env, "app").textContent.includes(evil)); // shown as plain text
+  assert.equal(el(env, "sim").textContent, ""); // not synthetic: no simulated banner
+});
+
+test("upload: contract violation shows the issues; success selects the new dataset", async () => {
+  const bad = { error: { code: "contract_violation", message: "data contract violated" },
+    quality: { ok: false, errors: [{ code: "missing_column", message: "missing required columns: ['x']", count: 1 }], warnings: [] } };
+  let accept = false;
+  const env = makeEnv({
+    overrides: {
+      "^POST /v1/datasets": (_u, _o, reply) =>
+        accept
+          ? reply(201, { dataset: { ...FX.datasets.items[0], dataset_id: "new-1", name: "New", n_rows: 1234, uploaded: true }, quality: FX.quality })
+          : reply(422, bad),
+    },
+  });
+  await main(env);
+  env.setHash("data");
+  await env.pending;
+  const app = () => el(env, "app");
+  const fill = (name, file) => {
+    findAll(app(), (n) => n.attrs.id === "up-name")[0].value = name;
+    findAll(app(), (n) => n.attrs.id === "up-file")[0].files = file ? [file] : null;
+    findAll(app(), (n) => n.tag === "form")[0].dispatch("submit");
+  };
+  fill("", null);
+  await new Promise((r) => setTimeout(r, 0));
+  assert.match(app().textContent, /Enter a name and choose a CSV file/);
+
+  fill("Bad", { name: "b.csv" });
+  for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
+  assert.match(app().textContent, /data contract violated/);
+  assert.match(app().textContent, /missing_column: missing required columns/);
+
+  accept = true;
+  fill("New", { name: "n.csv" });
+  for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
+  assert.match(app().textContent, /Uploaded "New": 1,234 rows/);
+});
+
+test("API and network failures become a readable banner", async () => {
+  const env = makeEnv({ overrides: { "/summary": (_u, _o, reply) => reply(500, { error: { code: "internal_error", message: "boom" } }) } });
+  await main(env);
+  assert.match(el(env, "banner").textContent, /boom/);
+
+  const offline = makeEnv();
+  offline.fetch = async () => { throw new TypeError("fetch failed"); };
+  await main(offline);
+  assert.match(el(offline, "banner").textContent, /Cannot reach the Atlas API/);
+});

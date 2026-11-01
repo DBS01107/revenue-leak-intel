@@ -5,6 +5,8 @@ from atlas.estimators.regression import (
     fit_level_regression,
     fit_level_regression_crossfit,
     harmonic_design,
+    local_multiplier,
+    window_sums,
 )
 from atlas.simulator import SimConfig, simulate
 
@@ -108,3 +110,29 @@ def test_crossfit_rejects_bad_block_count() -> None:
     c = np.ones((2, 30))
     with pytest.raises(ValueError):
         fit_level_regression_crossfit(c, np.ones_like(c), np.ones_like(c, dtype=bool), _doy(30), 1)
+
+
+def test_local_multiplier_tracks_a_level_shift_and_ignores_the_run_up() -> None:
+    expected = np.full((1, 200), 5.0)
+    counts = expected.copy()
+    counts[:, 100:] = 7.5  # level steps up by 50% on day 100
+    mult = local_multiplier(counts, expected, np.ones_like(counts, dtype=bool), prior_strength=1.0)
+    assert mult[0, 20] < 1.05  # far before the step: about 1
+    assert mult[0, 180] > 1.35  # long after: tracks the +50%
+    # the 7 days before t are excluded: a spike just before day 150 must not move M[150]
+    spiked = counts.copy()
+    spiked[:, 143:150] += 100.0
+    base = local_multiplier(counts, expected, np.ones_like(counts, dtype=bool))
+    after = local_multiplier(spiked, expected, np.ones_like(counts, dtype=bool))
+    assert base[0, 150] == after[0, 150]
+    assert base[0, 120] != after[0, 120]
+    np.testing.assert_allclose(window_sums(np.ones((1, 10)), -2, 0)[0, :3], [1, 2, 3])
+
+
+def test_local_multiplier_without_data_is_one_and_validates() -> None:
+    expected = np.full((2, 50), 3.0)
+    none_observed = np.zeros_like(expected, dtype=bool)
+    mult = local_multiplier(expected * 2, expected, none_observed)
+    np.testing.assert_allclose(mult, 1.0)
+    with pytest.raises(ValueError):
+        local_multiplier(expected, expected, none_observed, prior_strength=0.0)

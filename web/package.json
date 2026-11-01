@@ -1,0 +1,7 @@
+{
+  "name": "atlas-web",
+  "private": true,
+  "type": "module",
+  "description": "Atlas web UI: zero-build static ES modules. Tests: node --test",
+  "scripts": { "test": "node --test" }
+}

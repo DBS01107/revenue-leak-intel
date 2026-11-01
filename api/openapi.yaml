@@ -30,6 +30,65 @@ paths:
       operationId: listDatasets
       responses:
         "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/DatasetList"}}}}
+    post:
+      summary: Upload observations (CSV body) as a new dataset
+      description: >
+        The body is a CSV with the data-contract columns for the declared tier (see /v1/datasets/{id}/quality
+        after upload). Dates must form one contiguous daily range per store-SKU; v1 rejects gaps rather than guess.
+        Uploaded datasets are real (is_synthetic = false). Max 50 MB.
+      operationId: uploadDataset
+      parameters:
+        - {name: name, in: query, required: true, schema: {type: string}}
+        - {name: tier, in: query, required: true, schema: {type: integer, enum: [1, 2, 3]}}
+        - name: mapping
+          in: query
+          description: >
+            URL-encoded JSON mapping a partner export onto the contract:
+            {"columns": {"store_id": "Store Code", ...}, "date_format": "%d/%m/%Y",
+            "fill_missing_days": "reject" | "zero_sales"}. Omit if the CSV already uses contract column names.
+          schema: {type: string}
+        - name: dry_run
+          in: query
+          description: Report what would happen (mapping report, quality, can_import) without storing anything.
+          schema: {type: string, enum: ["true", "false"], default: "false"}
+      requestBody:
+        required: true
+        content: {text/csv: {schema: {type: string}}}
+      responses:
+        "200": {description: Dry run result, content: {application/json: {schema: {$ref: "#/components/schemas/DryRunResult"}}}}
+        "201": {description: Created, content: {application/json: {schema: {$ref: "#/components/schemas/UploadResult"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "413": {$ref: "#/components/responses/Error"}
+        "422": {description: Contract violation or unsupported shape, content: {application/json: {schema: {$ref: "#/components/schemas/ErrorBody"}}}}
+  /v1/imports/suggest:
+    post:
+      summary: Suggest a column mapping from a CSV header (a suggestion to confirm, not a decision)
+      operationId: suggestMapping
+      parameters:
+        - {name: tier, in: query, schema: {type: integer, enum: [1, 2, 3], default: 2}}
+      requestBody:
+        required: true
+        content: {text/csv: {schema: {type: string}}}
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/SuggestResult"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+  /v1/datasets/{dataset_id}:
+    get:
+      summary: One dataset
+      operationId: getDataset
+      parameters: [{$ref: "#/components/parameters/DatasetId"}]
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/DatasetInfo"}}}}
+        "404": {$ref: "#/components/responses/Error"}
+    delete:
+      summary: Delete an uploaded dataset (the demo dataset is protected)
+      operationId: deleteDataset
+      parameters: [{$ref: "#/components/parameters/DatasetId"}]
+      responses:
+        "200": {description: Deleted, content: {application/json: {schema: {$ref: "#/components/schemas/Deleted"}}}}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
   /v1/datasets/{dataset_id}/quality:
     get:
       summary: Data-contract validation report
@@ -123,6 +182,11 @@ components:
           type: object
           required: [code, message]
           properties: {code: {type: string}, message: {type: string}}
+        quality:
+          description: "Present on contract_violation: the full validation report."
+          $ref: "#/components/schemas/Quality"
+        mapping_report:
+          $ref: "#/components/schemas/MappingReport"
     Health:
       type: object
       required: [status, version, api_version]
@@ -161,11 +225,12 @@ components:
         interval_basis: {type: string, enum: [normal_provisional]}
     DatasetInfo:
       type: object
-      required: [dataset_id, name, is_synthetic, tier, n_stores, n_skus, start_date, end_date, n_rows]
+      required: [dataset_id, name, is_synthetic, uploaded, tier, n_stores, n_skus, start_date, end_date, n_rows]
       properties:
         dataset_id: {type: string}
         name: {type: string}
         is_synthetic: {type: boolean}
+        uploaded: {type: boolean, description: "True for datasets added via upload; only these can be deleted."}
         tier: {type: integer, enum: [1, 2, 3]}
         n_stores: {type: integer}
         n_skus: {type: integer}
@@ -189,6 +254,57 @@ components:
         ok: {type: boolean}
         errors: {type: array, items: {$ref: "#/components/schemas/Issue"}}
         warnings: {type: array, items: {$ref: "#/components/schemas/Issue"}}
+    Assumption:
+      type: object
+      required: [code, message]
+      properties: {code: {type: string}, message: {type: string}}
+    MappingReport:
+      type: object
+      description: What the importer did. Every derived or assumed field is listed in assumptions.
+      required: [mapped, assumptions, rows_in, rows_out, rows_dropped, filled_days, unmapped_source_columns]
+      properties:
+        mapped: {type: object}
+        assumptions: {type: array, items: {$ref: "#/components/schemas/Assumption"}}
+        rows_in: {type: integer}
+        rows_out: {type: integer}
+        rows_dropped: {type: object}
+        filled_days: {type: integer}
+        unmapped_source_columns: {type: array, items: {type: string}}
+    UploadResult:
+      type: object
+      required: [dataset, quality]
+      properties:
+        dataset: {$ref: "#/components/schemas/DatasetInfo"}
+        quality: {$ref: "#/components/schemas/Quality"}
+        mapping_report: {$ref: "#/components/schemas/MappingReport"}
+    DryRunResult:
+      type: object
+      required: [dry_run, dataset_id, can_import, shape_error, mapping_report, quality]
+      properties:
+        dry_run: {type: boolean}
+        dataset_id: {type: string}
+        can_import: {type: boolean}
+        shape_error:
+          oneOf: [{type: string}, {type: "null"}]
+        mapping_report:
+          oneOf: [{$ref: "#/components/schemas/MappingReport"}, {type: "null"}]
+        quality: {$ref: "#/components/schemas/Quality"}
+    SuggestResult:
+      type: object
+      required: [columns, suggested_mapping, missing_required, unmatched_columns, date_format, date_format_note]
+      properties:
+        date_format:
+          description: Detected strptime format, or null if ISO or ambiguous (see date_format_note).
+          oneOf: [{type: string}, {type: "null"}]
+        date_format_note: {type: string}
+        columns: {type: array, items: {type: string}}
+        suggested_mapping: {type: object}
+        missing_required: {type: array, items: {type: string}}
+        unmatched_columns: {type: array, items: {type: string}}
+    Deleted:
+      type: object
+      required: [deleted]
+      properties: {deleted: {type: string}}
     Period:
       type: object
       required: [start, end]

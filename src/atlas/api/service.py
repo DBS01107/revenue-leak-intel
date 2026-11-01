@@ -7,9 +7,14 @@ OBSERVED data and estimator output only; it never touches simulator ground truth
 
 from __future__ import annotations
 
+import hashlib
+import io
+import json
 import math
 import re
+import shutil
 from dataclasses import dataclass, field
+from pathlib import Path
 from urllib.parse import unquote
 
 import numpy as np
@@ -18,7 +23,8 @@ import pandas as pd
 from atlas import __version__
 from atlas.api.uncertainty import make_estimate
 from atlas.contract import ValidationReport, validate_observations
-from atlas.estimators import estimate_lost_sales
+from atlas.estimators import estimate_lost_sales, to_panel
+from atlas.ingest import MappingError, apply_mapping, suggest_mapping
 
 API_VERSION = "0.1.0"
 DEFAULT_METHOD = "covariate_cond"
@@ -51,6 +57,8 @@ METHOD_INFO: dict[str, dict] = {
     },
 }
 
+MAX_UPLOAD_BYTES = 50 * 1024 * 1024
+
 CAVEATS_SYNTHETIC = "Synthetic data: figures are not real-world revenue impact."
 CAVEATS_ESTIMATE = (
     "Lost revenue is an estimate of demand that went unserved because stock ran out; "
@@ -71,6 +79,7 @@ class Dataset:
     is_synthetic: bool
     tier: int
     obs: pd.DataFrame
+    uploaded: bool = False
     report: ValidationReport = field(init=False)
     _cache: dict[str, pd.DataFrame] = field(default_factory=dict, init=False, repr=False)
 
@@ -81,6 +90,10 @@ class Dataset:
         """Per store-SKU-day estimates joined to the observed columns needed for money."""
         if method not in METHOD_INFO:
             raise ApiError(400, "unknown_method", f"unknown method {method!r}")
+        if "on_hand_end_of_day" not in self.obs.columns:
+            raise ApiError(
+                422, "tier_insufficient", "estimates need tier 2+ data (on_hand_end_of_day)"
+            )
         if method == "fraction_aware" and "in_stock_fraction" not in self.obs.columns:
             raise ApiError(400, "method_unavailable", "fraction_aware needs in_stock_fraction")
         if method not in self._cache:
@@ -106,8 +119,11 @@ class Dataset:
 
 
 class DatasetStore:
-    def __init__(self) -> None:
+    """In-memory datasets; uploaded ones are also persisted under ``data_dir`` (CSV + meta)."""
+
+    def __init__(self, data_dir: Path | None = None) -> None:
         self._items: dict[str, Dataset] = {}
+        self.data_dir = data_dir
 
     def add(self, ds: Dataset) -> None:
         self._items[ds.dataset_id] = ds
@@ -119,6 +135,43 @@ class DatasetStore:
 
     def all(self) -> list[Dataset]:
         return list(self._items.values())
+
+    def persist(self, ds: Dataset) -> None:
+        if self.data_dir is None:
+            return
+        folder = self.data_dir / ds.dataset_id
+        folder.mkdir(parents=True, exist_ok=True)
+        ds.obs.to_csv(folder / "observations.csv", index=False)
+        meta = {"name": ds.name, "tier": ds.tier, "is_synthetic": ds.is_synthetic}
+        (folder / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
+
+    def remove(self, dataset_id: str) -> None:
+        ds = self.get(dataset_id)
+        if not ds.uploaded:
+            raise ApiError(403, "protected_dataset", "only uploaded datasets can be deleted")
+        del self._items[dataset_id]
+        if self.data_dir is not None:
+            shutil.rmtree(self.data_dir / dataset_id, ignore_errors=True)
+
+    def load_persisted(self) -> int:
+        """Load datasets saved by earlier runs; returns how many were loaded."""
+        if self.data_dir is None or not self.data_dir.exists():
+            return 0
+        loaded = 0
+        for folder in sorted(self.data_dir.iterdir()):
+            meta_path, csv_path = folder / "meta.json", folder / "observations.csv"
+            if not (meta_path.exists() and csv_path.exists()):
+                continue
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+            obs = pd.read_csv(csv_path, parse_dates=["date"])
+            self.add(
+                Dataset(
+                    folder.name, meta["name"], bool(meta["is_synthetic"]), int(meta["tier"]),
+                    obs, uploaded=True,
+                )
+            )
+            loaded += 1
+        return loaded
 
 
 # ---------------------------------------------------------------- aggregation helpers
@@ -201,27 +254,27 @@ def methods(_: DatasetStore, __: dict) -> dict:
     return {"items": list(METHOD_INFO.values())}
 
 
+def _dataset_info(ds: Dataset) -> dict:
+    o = ds.obs
+    return {
+        "dataset_id": ds.dataset_id,
+        "name": ds.name,
+        "is_synthetic": ds.is_synthetic,
+        "uploaded": ds.uploaded,
+        "tier": ds.tier,
+        "n_stores": int(o["store_id"].nunique()),
+        "n_skus": int(o["sku_id"].nunique()),
+        "start_date": o["date"].min().date().isoformat(),
+        "end_date": o["date"].max().date().isoformat(),
+        "n_rows": len(o),
+    }
+
+
 def list_datasets(store: DatasetStore, _: dict) -> dict:
-    items = []
-    for ds in store.all():
-        o = ds.obs
-        items.append(
-            {
-                "dataset_id": ds.dataset_id,
-                "name": ds.name,
-                "is_synthetic": ds.is_synthetic,
-                "tier": ds.tier,
-                "n_stores": int(o["store_id"].nunique()),
-                "n_skus": int(o["sku_id"].nunique()),
-                "start_date": o["date"].min().date().isoformat(),
-                "end_date": o["date"].max().date().isoformat(),
-                "n_rows": int(len(o)),
-            }
-        )
-    return {"items": items}
+    return {"items": [_dataset_info(ds) for ds in store.all()]}
 
 
-def quality(ds: Dataset, _: dict) -> dict:
+def _quality_body(ds: Dataset) -> dict:
     def issues(items: list) -> list[dict]:
         return [{"code": i.code, "message": i.message, "count": int(i.count)} for i in items]
 
@@ -232,6 +285,107 @@ def quality(ds: Dataset, _: dict) -> dict:
         "errors": issues(ds.report.errors),
         "warnings": issues(ds.report.warnings),
     }
+
+
+def _read_upload(body: bytes | None, text: bool) -> pd.DataFrame:
+    if not body:
+        raise ApiError(400, "empty_body", "send the file as a CSV request body")
+    if len(body) > MAX_UPLOAD_BYTES:
+        raise ApiError(413, "too_large", f"uploads are limited to {MAX_UPLOAD_BYTES} bytes")
+    try:
+        if text:
+            return pd.read_csv(io.BytesIO(body), dtype=str, keep_default_na=False)
+        return pd.read_csv(io.BytesIO(body), parse_dates=["date"])
+    except (ValueError, KeyError, pd.errors.ParserError) as err:
+        raise ApiError(400, "unreadable_csv", f"could not read CSV: {err}") from None
+
+
+def suggest_import(q: dict, body: bytes | None) -> dict:
+    """POST /v1/imports/suggest: propose a column mapping from a file's header (to confirm)."""
+    tier = _int_param(q, "tier", 2, 1, 3)
+    raw = _read_upload(body, text=True)
+    return suggest_mapping(list(raw.columns), tier, sample=raw)
+
+
+def upload_dataset(store: DatasetStore, q: dict, body: bytes | None) -> tuple[int, dict]:
+    """POST /v1/datasets: CSV body; ?name= and ?tier= required.
+
+    Optional ?mapping=<JSON> maps a partner export onto the contract; ?dry_run=true reports
+    what would happen (mapping report + data quality) without storing anything.
+    """
+    name = _param(q, "name", "").strip()
+    if not name:
+        raise ApiError(400, "bad_parameter", "name is required")
+    tier = _int_param(q, "tier", 0, 1, 3) if "tier" in q else 0
+    if tier == 0:
+        raise ApiError(400, "bad_parameter", "tier is required (1, 2 or 3)")
+    dry_run = _param(q, "dry_run", "false", allowed=("true", "false")) == "true"
+    mapping_json = q.get("mapping", [None])[0]
+
+    mapping_report = None
+    if mapping_json is None:
+        obs = _read_upload(body, text=False)
+    else:
+        try:
+            spec = json.loads(mapping_json)
+        except json.JSONDecodeError as err:
+            raise ApiError(400, "bad_mapping", f"mapping is not valid JSON: {err}") from None
+        raw = _read_upload(body, text=True)
+        try:
+            obs, mapping_report = apply_mapping(raw, spec, tier)
+        except MappingError as err:
+            raise ApiError(400, "bad_mapping", str(err)) from None
+
+    digest = hashlib.sha256(body or b"").hexdigest()[:8]
+    slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:40] or "dataset"
+    ds = Dataset(f"{slug}-{digest}", name, False, tier, obs, uploaded=True)
+    if not dry_run and ds.dataset_id in {d.dataset_id for d in store.all()}:
+        raise ApiError(409, "dataset_exists", f"dataset {ds.dataset_id!r} already exists")
+
+    shape_error = None
+    if ds.report.ok:
+        try:
+            to_panel(obs, ["units_sold"])
+        except ValueError as err:
+            shape_error = str(err)
+    if dry_run:
+        return 200, {
+            "dry_run": True,
+            "dataset_id": ds.dataset_id,
+            "can_import": ds.report.ok and shape_error is None,
+            "shape_error": shape_error,
+            "mapping_report": mapping_report,
+            "quality": _quality_body(ds),
+        }
+    if not ds.report.ok:
+        err_body: dict = {
+            "error": {"code": "contract_violation", "message": "data contract violated"},
+            "quality": _quality_body(ds),
+        }
+        if mapping_report is not None:
+            err_body["mapping_report"] = mapping_report
+        return 422, err_body
+    if shape_error is not None:
+        raise ApiError(422, "unsupported_shape", shape_error)
+    store.add(ds)
+    store.persist(ds)
+    out: dict = {"dataset": _dataset_info(ds), "quality": _quality_body(ds)}
+    if mapping_report is not None:
+        out["mapping_report"] = mapping_report
+    return 201, out
+
+
+def get_dataset(ds: Dataset, _: dict) -> dict:
+    return _dataset_info(ds)
+
+
+def delete_dataset(store: DatasetStore, dataset_id: str) -> dict:
+    store.remove(dataset_id)
+    return {"deleted": dataset_id}
+
+
+def quality(ds: Dataset, _: dict) -> dict:
+    return _quality_body(ds)
 
 
 def summary(ds: Dataset, q: dict) -> dict:
@@ -409,49 +563,62 @@ def _filter(df: pd.DataFrame, q: dict) -> pd.DataFrame:
 
 
 # ---------------------------------------------------------------- router
-_ROUTES: list[tuple[re.Pattern[str], str]] = [
-    (re.compile(r"^/v1/health$"), "health"),
-    (re.compile(r"^/v1/methods$"), "methods"),
-    (re.compile(r"^/v1/datasets$"), "datasets"),
-    (re.compile(r"^/v1/datasets/(?P<ds>[^/]+)/quality$"), "quality"),
-    (re.compile(r"^/v1/datasets/(?P<ds>[^/]+)/summary$"), "summary"),
-    (re.compile(r"^/v1/datasets/(?P<ds>[^/]+)/timeseries$"), "timeseries"),
-    (re.compile(r"^/v1/datasets/(?P<ds>[^/]+)/opportunities$"), "opportunities"),
+_ID = r"(?P<ds>[^/]+)"
+_ROUTES: list[tuple[re.Pattern[str], str, tuple[str, ...]]] = [
+    (re.compile(r"^/v1/health$"), "health", ("GET",)),
+    (re.compile(r"^/v1/methods$"), "methods", ("GET",)),
+    (re.compile(r"^/v1/datasets$"), "datasets", ("GET", "POST")),
+    (re.compile(r"^/v1/imports/suggest$"), "suggest", ("POST",)),
+    (re.compile(rf"^/v1/datasets/{_ID}$"), "dataset", ("GET", "DELETE")),
+    (re.compile(rf"^/v1/datasets/{_ID}/quality$"), "quality", ("GET",)),
+    (re.compile(rf"^/v1/datasets/{_ID}/summary$"), "summary", ("GET",)),
+    (re.compile(rf"^/v1/datasets/{_ID}/timeseries$"), "timeseries", ("GET",)),
+    (re.compile(rf"^/v1/datasets/{_ID}/opportunities$"), "opportunities", ("GET",)),
     (
-        re.compile(r"^/v1/datasets/(?P<ds>[^/]+)/opportunities/(?P<store>[^/]+)/(?P<sku>[^/]+)$"),
+        re.compile(rf"^/v1/datasets/{_ID}/opportunities/(?P<store>[^/]+)/(?P<sku>[^/]+)$"),
         "detail",
+        ("GET",),
     ),
 ]
+_DS_HANDLERS = {
+    "dataset": get_dataset,
+    "quality": quality,
+    "summary": summary,
+    "timeseries": timeseries,
+    "opportunities": opportunities,
+}
 
 
-def handle_request(store: DatasetStore, method: str, path: str, query: dict) -> tuple[int, dict]:
+def handle_request(
+    store: DatasetStore, method: str, path: str, query: dict, body: bytes | None = None
+) -> tuple[int, dict]:
     """Route one request. Never raises: errors become {"error": {...}} bodies."""
     try:
-        if method != "GET":
-            raise ApiError(405, "method_not_allowed", "this API is read-only (GET)")
-        for pattern, name in _ROUTES:
+        for pattern, name, allowed in _ROUTES:
             m = pattern.match(path)
             if not m:
                 continue
+            if method not in allowed:
+                raise ApiError(405, "method_not_allowed", f"{method} not allowed on {path}")
             g = {k: unquote(v) for k, v in m.groupdict().items()}
             if name == "health":
                 return 200, health(store, query)
             if name == "methods":
                 return 200, methods(store, query)
+            if name == "suggest":
+                return 200, suggest_import(query, body)
             if name == "datasets":
+                if method == "POST":
+                    return upload_dataset(store, query, body)
                 return 200, list_datasets(store, query)
+            if name == "dataset" and method == "DELETE":
+                return 200, delete_dataset(store, g["ds"])
             ds = store.get(g["ds"])
             if name == "detail":
                 return 200, opportunity_detail(ds, query, g["store"], g["sku"])
-            handler = {
-                "quality": quality,
-                "summary": summary,
-                "timeseries": timeseries,
-                "opportunities": opportunities,
-            }[name]
-            return 200, handler(ds, query)
+            return 200, _DS_HANDLERS[name](ds, query)
         raise ApiError(404, "not_found", f"no route for {path}")
     except ApiError as err:
         return err.status, {"error": {"code": err.code, "message": err.message}}
-    except Exception as err:
+    except Exception as err:  # noqa: BLE001 - last-resort guard so the server never crashes
         return 500, {"error": {"code": "internal_error", "message": str(err)}}

@@ -24,12 +24,17 @@ import pandas as pd
 from atlas.estimators import detect_stockouts, to_panel
 from atlas.estimators.baselines import window_rate
 from atlas.estimators.covariates import fit_covariate_model
-from atlas.estimators.regression import fit_level_regression, fit_level_regression_crossfit
+from atlas.estimators.regression import (
+    fit_level_regression,
+    fit_level_regression_crossfit,
+    local_multiplier,
+)
 from atlas.simulator import SimConfig, simulate
 
 HALF_WINDOW = 28
 GAP = 7
 REGRESSION_HARMONICS = (1, 2)
+LOCAL_PRIOR_STRENGTHS = (10.0, 30.0)
 
 # (name, lo_offset, hi_offset) in days relative to t; None = symmetric production window
 LEVEL_MODELS: tuple[tuple[str, int, int] | tuple[str, None, None], ...] = (
@@ -103,6 +108,9 @@ def diagnose_world(cfg: SimConfig, half_window: int = HALF_WINDOW) -> pd.DataFra
         mus[f"oracle_data:regression_h{n_harm}"] = (reg.mu(adj), all_days)
     cv_level = fit_level_regression_crossfit(demand, adj, all_days, doy, n_harmonics=1)
     mus["oracle_data:regression_h1_crossfit"] = (cv_level * adj, all_days)
+    for k in LOCAL_PRIOR_STRENGTHS:
+        mult = local_multiplier(demand, cv_level * adj, all_days, prior_strength=k)
+        mus[f"oracle_data:crossfit_x_local_k{k:g}"] = (cv_level * adj * mult, all_days)
     prod = fit_covariate_model(sold, flagged, discount, dow, half_window).mu
     mus["observed_data:covariate_cond"] = (prod, np.ones_like(flagged))
 

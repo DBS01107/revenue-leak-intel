@@ -70,9 +70,9 @@ def check(value: object, schema: dict, spec: dict, where: str = "$") -> list[str
     return errors
 
 
-def response_schema(spec: dict, path: str, status: str = "200") -> dict:
-    """The JSON schema for GET <path> (path as written in the spec, e.g. with {dataset_id})."""
-    resp = spec["paths"][path]["get"]["responses"][status]
+def response_schema(spec: dict, path: str, status: str = "200", method: str = "get") -> dict:
+    """The JSON schema of a response (path as written in the spec, e.g. with {dataset_id})."""
+    resp = spec["paths"][path][method]["responses"][status]
     if "$ref" in resp:
         resp = _resolve(resp["$ref"], spec)
     return resp["content"]["application/json"]["schema"]

@@ -121,3 +121,36 @@ def fit_level_regression_crossfit(
         fit = fit_level_regression(counts, adj, train, day_of_year, **fit_kwargs)
         level[:, lo:hi] = fit.level[:, lo:hi]
     return level
+
+
+def window_sums(values: np.ndarray, lo: int, hi: int) -> np.ndarray:
+    """Sum of values[:, t+lo .. t+hi] for every t, truncated at the series edges."""
+    n, t_dim = values.shape
+    cs = np.concatenate([np.zeros((n, 1)), np.cumsum(values, axis=1)], axis=1)
+    idx = np.arange(t_dim)
+    start = np.clip(idx + lo, 0, t_dim)
+    stop = np.clip(idx + hi + 1, 0, t_dim)
+    return cs[:, stop] - cs[:, start]
+
+
+def local_multiplier(
+    counts: np.ndarray,
+    expected: np.ndarray,
+    observed: np.ndarray,
+    half_window: int = 28,
+    gap: int = 7,
+    prior_strength: float = 20.0,
+) -> np.ndarray:
+    """Slow local level correction M[n, t] (multiply the long-run level by it).
+
+    Ratio of realized to expected demand in a window around day t that EXCLUDES day t and
+    the `gap` days before it (the run-up that precedes a stockout), shrunk toward 1 with a
+    pseudo-count of `prior_strength` expected units: M = (sum y + k) / (sum mu + k).
+    """
+    if prior_strength <= 0:
+        raise ValueError("prior_strength must be > 0")
+    w = observed.astype(float)
+    y, mu = counts * w, expected * w
+    num = window_sums(y, -half_window, -(gap + 1)) + window_sums(y, 1, half_window)
+    den = window_sums(mu, -half_window, -(gap + 1)) + window_sums(mu, 1, half_window)
+    return (num + prior_strength) / (den + prior_strength)

@@ -4,6 +4,7 @@
       "dataset_id": "demo-baseline",
       "name": "Simulated retail demo (seed 42)",
       "is_synthetic": true,
+      "uploaded": false,
       "tier": 3,
       "n_stores": 5,
       "n_skus": 50,

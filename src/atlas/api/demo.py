@@ -22,7 +22,13 @@ def demo_dataset(config_path: Path, seed: int | None = None) -> Dataset:
     )
 
 
-def demo_store(config_path: Path, seed: int | None = None) -> DatasetStore:
-    store = DatasetStore()
-    store.add(demo_dataset(config_path, seed))
+def demo_store(
+    config_path: Path | None, seed: int | None = None, data_dir: Path | None = None
+) -> DatasetStore:
+    """Store with the simulated demo dataset (skipped if config_path is None) plus any
+    datasets persisted under data_dir by earlier uploads."""
+    store = DatasetStore(data_dir)
+    if config_path is not None:
+        store.add(demo_dataset(config_path, seed))
+    store.load_persisted()
     return store

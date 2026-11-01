@@ -1,4 +1,6 @@
-"""CLI: python -m atlas.api --config configs/baseline.yaml [--port 8000] [--export-fixtures DIR]"""
+"""CLI: python -m atlas.api --config configs/baseline.yaml [--port 8000] [--data-dir DIR]
+
+Also: --export-fixtures DIR writes example responses; --no-demo serves uploads only."""
 
 from __future__ import annotations
 
@@ -9,6 +11,7 @@ from pathlib import Path
 from atlas.api.demo import demo_store
 from atlas.api.server import serve
 from atlas.api.service import handle_request
+from atlas.api.static import WEB_DIR_DEFAULT
 
 
 def export_fixtures(store, out_dir: Path) -> list[Path]:
@@ -42,19 +45,28 @@ def export_fixtures(store, out_dir: Path) -> list[Path]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Serve the Atlas API on a simulated demo dataset.")
-    parser.add_argument("--config", required=True, type=Path)
+    parser.add_argument("--config", type=Path, default=None,
+                        help="simulator config for the demo dataset (omit with --no-demo)")
+    parser.add_argument("--no-demo", action="store_true", help="serve only uploaded datasets")
+    parser.add_argument("--no-web", action="store_true", help="serve the API only (no web UI)")
+    parser.add_argument("--data-dir", type=Path, default=None,
+                        help="persist and reload uploaded datasets here (e.g. data/store)")
     parser.add_argument("--seed", type=int, default=None)
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--export-fixtures", type=Path, default=None, metavar="DIR")
     args = parser.parse_args(argv)
 
-    store = demo_store(args.config, args.seed)
+    if not args.no_demo and args.config is None:
+        parser.error("--config is required unless --no-demo is given")
+    store = demo_store(None if args.no_demo else args.config, args.seed, args.data_dir)
+    if args.export_fixtures is not None and not store.all():
+        parser.error("nothing to export: no datasets loaded")
     if args.export_fixtures is not None:
         for path in export_fixtures(store, args.export_fixtures):
             print(f"wrote {path}")
         return 0
-    serve(store, args.host, args.port)
+    serve(store, args.host, args.port, None if args.no_web else WEB_DIR_DEFAULT)
     return 0
 
 
