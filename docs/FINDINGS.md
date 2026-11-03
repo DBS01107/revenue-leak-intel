@@ -116,6 +116,63 @@ Reproduce: `python -m atlas.evaluation.api_intervals --config configs/baseline.y
 In-sample (constants chosen on these scenarios), so this is a sanity check. Slow movers are not
 covered; the API flags them with `confidence: low` and reports `low_confidence_revenue_share`.
 
+## 7. The gap table: expected versus actual revenue, with a second cause (M8)
+
+Simulation only. 10 worlds per scenario (seeds 0-9), 5 stores x 50 SKUs x 365 days. Reproduce:
+`python -m atlas.evaluation.leakage --config configs/baseline.yaml --seeds 10 --out results/leakage_gap.csv`
+
+New simulator knob: a demand shock (`shock_prob`, `shock_length_days`, `shock_multiplier`), a stand-in
+for any non-stockout cause (competitor, local disruption, listing problem). Scenarios: `none`; `short_dip`
+(30% of store-SKUs, 14 days at 50%); `long_dip` (30%, 56 days at 60%). The true gap splits exactly into
+other cause + demand noise + stockout loss. The baseline is the same local window as the stockout
+estimator, tried at half-window 28, 91 and 182 days.
+
+All figures are percent of true expected revenue under normal conditions, means over worlds.
+
+| | none, 28 | none, 91 | short, 28 | short, 91 | long, 28 | long, 91 |
+|---|---|---|---|---|---|---|
+| Expected-revenue bias | -3.9 | -4.2 | -4.2 | -4.5 | -5.5 | -5.9 |
+| True gap | 7.1 | 7.1 | 7.0 | 7.0 | 8.2 | 8.2 |
+| Estimated gap | 3.2 | 2.9 | 2.8 | 2.5 | 2.7 | 2.3 |
+| Stockout loss bias (of true stockout loss) | -5.1 | -9.2 | -6.3 | -10.2 | -6.6 | -11.2 |
+| Estimated "unexplained" | -3.4 | -3.5 | -3.3 | -3.3 | -3.2 | -3.3 |
+| True other cause | 0.0 | 0.0 | 0.6 | 0.6 | 1.9 | 1.9 |
+| Shocked store-SKU periods flagged (z > 2) | n/a | n/a | 1.5% | 9.3% | 0.6% | 15.5% |
+| Clean store-SKU periods flagged | 0.1% | 0.8% | 0.1% | 0.7% | 0.1% | 0.7% |
+
+(Half-window 182: shocked periods flagged 12.8% / 22.3% for short / long, clean flagged 1.8-2.1%, stockout
+loss bias -12% to -14%. Full table in `results/leakage_gap.csv`.)
+
+What this says, plainly:
+
+- **The baseline runs about 4-6% low** even when nothing else is wrong. It is the same level bias as in
+  section 3 (flagged and neighbouring days are selected for high demand). It halves the estimated gap
+  (3.2% against a true 7.1%).
+- **"Unexplained revenue" is a bias read-out, not a leakage estimate.** In worlds with no other cause it
+  is -3.4% of expected revenue. The true other cause is 0.6% (short) or 1.9% (long), so the unexplained
+  total cannot recover it (recovery ratio is negative). Do not show unexplained revenue as a currency
+  amount.
+- **As an alert it is specific but insensitive.** Per store-SKU and 28-day period, z > 2 almost never fires
+  on clean series (0.1-0.8%) but catches only 1-16% of shocked periods. Part of that is power, not method
+  (back-of-envelope): a typical store-SKU sells about 0.8 units a day, so a 14-day dip at half strength
+  removes about 5-6 units, against a noise sd of about 5 units over a 28-day period. About 18% of periods have fewer than 5 expected units and are not judged at all.
+- **A longer baseline window sees longer slumps but hurts the stockout estimate** (bias -5% at 28 days,
+  -9% at 91, -12% at 182).
+- **A shock does not wreck the stockout estimate.** Its bias moves by 1-2 points between `none` and the
+  shock scenarios at the same window.
+- **z is not calibrated.** Its sd on clean periods is 0.72 at half-window 28, 0.97 at 91 and 1.13 at
+  182, and its mean is -0.22 (the baseline bias). The noise term ignores baseline uncertainty.
+- **A defect found and fixed during this work:** slow series with expected demand near zero produced
+  floating-point negative variances and z values in the hundreds of thousands. Expected units are now
+  floored at zero and periods under 5 expected units get no z.
+- **Ad hoc, not in the repo:** scoring each period against the fleet median (to cancel the common bias)
+  lifted detection to 4-13% at half-window 28 (3 worlds) but also raised false alarms to about 1.5-1.8%,
+  and added only 2-4 points at 91. Not a clear win; parked.
+
+Limits: one shock shape, independent across store-SKUs, so we have not tested store-wide or SKU-wide
+causes, where noise averages out and detection should be far better. One inventory policy.
+Everything is simulation.
+
 ## Not yet known
 
 Real-world behaviour of any of this; slow-mover handling; the arrival profile in real stores;

@@ -1,15 +1,17 @@
-# Atlas: stockout revenue intelligence
+# Atlas: revenue leakage intelligence
 
-Atlas estimates **how much revenue a retailer lost because products were out of stock**, with an
-honest uncertainty range, and ranks the store-SKUs worth fixing first. It is decision support:
-a human decides what to do; Atlas never takes actions.
+Atlas finds where a retailer's revenue fell short of what it should have been, works out the
+likely reasons, and points to what is worth fixing first. It is decision support: a human decides
+what to do; Atlas never takes actions. Stockouts are the first cause Atlas quantifies; the
+design is built so other causes of leakage can be added (see
+[docs/LEAKAGE_MODEL.md](docs/LEAKAGE_MODEL.md)).
 
 > **Status: early alpha.** Built as a final-year engineering project that is also meant to become a
 > real product. There is **no real retailer data yet**. Every number in this repository comes from
 > a simulator and must never be presented as real-world revenue impact. Uncertainty ranges are
 > provisional.
 
-## The problem in one paragraph
+## The problem in one paragraph (first cause: stockouts)
 
 When a product sells out, sales stop, so the sales history under-states demand ("censored demand").
 Naively comparing sales before and after a stockout therefore misses a lot of lost revenue, and
@@ -17,7 +19,8 @@ worse, stockout days are exactly the days with unusually high demand. Atlas mode
 explicitly (a negative-binomial demand model conditioned on the sell-out) and reports lost units,
 revenue and margin per store-SKU with a range and a confidence label.
 
-Out of scope for v1: churn, price optimisation, cannibalisation, autonomous actions, online
+Scope of v1: stockout is the only cause that is quantified. Other causes are on the roadmap, not
+built. Not planned for v1: churn, price optimisation, cannibalisation, autonomous actions, online
 learning, multi-tenancy.
 
 ## Try it in five minutes
@@ -42,6 +45,7 @@ Other things to try:
 | Goal | Command |
 |---|---|
 | Compare estimators against sealed ground truth | `python -m atlas.evaluation --config configs/baseline.yaml --seeds 20 --out results/my_run.csv` |
+| Score the expected-revenue gap table against truth (with a non-stockout cause) | `python -m atlas.evaluation.leakage --config configs/baseline.yaml --seeds 10 --out results/my_leakage.csv` |
 | Stress-test interval coverage (7 scenarios) | `python -m atlas.evaluation.calibrate --config configs/baseline.yaml --seeds 10` |
 | Generate a dataset to disk | `python -m atlas.simulator --config configs/baseline.yaml --out data/baseline` |
 | Check a partner's CSV against the contract | `python -m atlas.ingest suggest file.csv --tier 2 --write mapping.json` then `python -m atlas.ingest check ...` |
@@ -67,13 +71,14 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the module map and rules.
 | `src/atlas/contract/` | The data contract: tiers 1-3, validation report |
 | `src/atlas/simulator/` | Configurable, seeded retail simulator with sealed ground truth |
 | `src/atlas/estimators/` | Stockout detection and the ladder of lost-sales estimators |
+| `src/atlas/leakage/` | Expected-revenue baseline and gap table (observed data only; v0) |
 | `src/atlas/evaluation/` | Harness, calibration, diagnostics: the only code allowed to read truth |
 | `src/atlas/ingest/` | Map a partner export onto the contract, with a report of every assumption |
 | `src/atlas/api/` | Service layer, uncertainty policy, stdlib HTTP server |
 | `api/openapi.yaml`, `api/fixtures/` | The API contract and example responses |
 | `web/` | Zero-build web UI (plain ES modules) |
 | `configs/` | Simulator scenario configs |
-| `docs/` | Architecture, decisions, findings, API quickstart, partner data request |
+| `docs/` | Architecture, decisions, findings, API quickstart, partner data request, dataset assessment |
 | `tests/` | pytest suite |
 
 ## Key ideas
@@ -96,6 +101,8 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the module map and rules.
 - [docs/DECISIONS.md](docs/DECISIONS.md): the decision log
 - [docs/API_QUICKSTART.md](docs/API_QUICKSTART.md): run the server, upload and import data
 - [docs/PARTNER_DATA_REQUEST.md](docs/PARTNER_DATA_REQUEST.md): what we ask a pilot retailer for
+- [docs/LEAKAGE_MODEL.md](docs/LEAKAGE_MODEL.md): what Atlas is, how causes plug in, what exists today
+- [docs/DATASET_ASSESSMENT.md](docs/DATASET_ASSESSMENT.md): public datasets for the benchmark track (what is verified, what is not)
 - [web/README.md](web/README.md): the web UI
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to contribute
 

@@ -17,6 +17,12 @@ flowchart LR
 Two tracks use the same estimators: the **product path** (top row) serves operators, and the
 **evaluation path** compares estimates against the simulator's hidden truth.
 
+## Direction: several causes of leakage
+
+Atlas is revenue leakage intelligence; today only the stockout cause is implemented. The target
+shape (expected revenue, gap, one module per cause, attribution with a residual, suggested
+actions) is in [LEAKAGE_MODEL.md](LEAKAGE_MODEL.md). The diagram above shows what exists now.
+
 ## Concepts
 
 - **Store-SKU-day panel.** The canonical grain. Missing row = unknown, never zero.
@@ -40,7 +46,8 @@ Two tracks use the same estimators: the **product path** (top row) serves operat
 | `atlas.contract` | `validate_observations(df, tier)` → report with errors and warnings | Duplicate keys, nulls, negatives, gaps, stock-balance mismatch |
 | `atlas.simulator` | Seeded YAML-configured world: gamma-Poisson demand, weekday/yearly/promo effects, periodic-review inventory with lead time and supply failures | Optional `level_drift_sigma` stress knob; emits observations plus sealed truth |
 | `atlas.estimators` | `panel.py` reshapes to arrays; `baselines.py` method ladder and `METHODS`; `censoring.py` negative-binomial conditional expectation (own lgamma, no SciPy); `covariates.py` weekday/promo model; `regression.py` experimental level models | Never imports evaluation; never reads `true_*` |
-| `atlas.evaluation` | `harness` (run methods across worlds), `metrics`, `calibrate` (7 stress scenarios), `diagnose` (level-bias analysis), `api_intervals` (coverage of served intervals) | Only package allowed to read truth |
+| `atlas.leakage` | `gap.py`: `build_gap` (expected vs actual revenue per store-SKU-day, stockout share, unexplained remainder) and `aggregate_gap` (period/store/SKU totals; thin periods get no z) | Never reads `true_*`; tested |
+| `atlas.evaluation` | `leakage` (scores the gap table against the true decomposition), `harness` (run methods across worlds), `metrics`, `calibrate` (7 stress scenarios), `diagnose` (level-bias analysis), `api_intervals` (coverage of served intervals) | Only package allowed to read truth |
 | `atlas.ingest` | `apply_mapping`, `suggest_mapping`, `detect_date_format`, CLI | Never guesses; every assumption is reported |
 | `atlas.api` | `service.py` routes and builds responses; `uncertainty.py` interval policy; `server.py` and `static.py` stdlib HTTP; `contract_check.py` validates responses against `api/openapi.yaml` | Framework-free so a FastAPI wrapper is thin |
 | `web/` | Static ES modules served by the API server | See `web/README.md` |

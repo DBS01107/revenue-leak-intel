@@ -30,6 +30,8 @@ TRUTH_ONLY_COLUMNS: tuple[str, ...] = (
     "true_lost_margin",
     "true_in_stock_fraction",
     "stockout_cause",
+    "true_normal_rate",
+    "true_shock_active",
 )
 
 
@@ -57,6 +59,23 @@ def _level_drift(cfg: SimConfig, shape: tuple[int, int, int]) -> np.ndarray:
     for t in range(1, t_dim):
         x[:, :, t] = phi * x[:, :, t - 1] + innovation_sd * eps[:, :, t]
     return np.exp(x - sigma**2 / 2.0)
+
+
+def _demand_shock(cfg: SimConfig, shape: tuple[int, int, int]) -> np.ndarray:
+    """Boolean [S, K, T]: days on which a store-SKU's demand is depressed by a shock episode.
+
+    Own RNG stream (child 2 of the seed), so the main draws never shift and worlds with
+    shock_prob == 0 are unchanged.
+    """
+    s_dim, k_dim, t_dim = shape
+    dem = cfg.demand
+    rng_shock = np.random.default_rng(np.random.SeedSequence(cfg.seed).spawn(3)[2])
+    has = rng_shock.random((s_dim, k_dim)) < dem.shock_prob
+    latest_start = max(t_dim - dem.shock_length_days, 1)
+    start = rng_shock.integers(0, latest_start, size=(s_dim, k_dim))
+    day = np.arange(t_dim)[None, None, :]
+    begin = start[:, :, None]
+    return has[:, :, None] & (day >= begin) & (day < begin + dem.shock_length_days)
 
 
 def simulate(cfg: SimConfig) -> SimulationResult:
@@ -98,6 +117,11 @@ def simulate(cfg: SimConfig) -> SimulationResult:
     )  # latent expected demand [S, K, T]
     if dem.level_drift_sigma > 0:
         rate = rate * _level_drift(cfg, (S, K, T))
+    normal_rate = rate  # expected demand under normal conditions (no shock)
+    shock_active = np.zeros((S, K, T), dtype=bool)
+    if dem.shock_prob > 0:
+        shock_active = _demand_shock(cfg, (S, K, T))
+        rate = np.where(shock_active, rate * dem.shock_multiplier, rate)
     gamma = rng.gamma(dem.overdispersion_shape, 1 / dem.overdispersion_shape, size=(S, K, T))
     demand = rng.poisson(rate * gamma).astype(np.int64)  # true demand (negative binomial)
 
@@ -211,5 +235,7 @@ def simulate(cfg: SimConfig) -> SimulationResult:
     truth["true_lost_margin"] = np.round(lost * (price_eff - uc), 2).ravel()
     truth["true_in_stock_fraction"] = in_stock_frac.ravel()
     truth["stockout_cause"] = pd.Categorical(cause_str.ravel(), categories=list(CAUSES))
+    truth["true_normal_rate"] = normal_rate.ravel()
+    truth["true_shock_active"] = shock_active.ravel()
 
     return SimulationResult(config=cfg, observations=obs, truth=truth)

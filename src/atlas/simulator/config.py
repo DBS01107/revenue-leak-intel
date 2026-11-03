@@ -36,6 +36,13 @@ class DemandConfig:
     # 0 = off: output is then identical to a world without this option.
     level_drift_sigma: float = 0.0
     level_drift_halflife_days: float = 30.0
+    # Non-stockout leakage (stress scenario): with probability `shock_prob` a store-SKU has one
+    # episode of `shock_length_days` days in which demand is multiplied by `shock_multiplier`
+    # (a competitor opening, a local disruption, a listing problem). 0 = off: output is then
+    # identical to a world without this option (separate RNG stream).
+    shock_prob: float = 0.0
+    shock_length_days: int = 21
+    shock_multiplier: float = 0.6
 
     def __post_init__(self) -> None:
         _require(self.base_rate_median > 0, "demand.base_rate_median must be > 0")
@@ -48,6 +55,9 @@ class DemandConfig:
         _require(self.arrival_skew > 0, "demand.arrival_skew must be > 0")
         _require(self.level_drift_sigma >= 0, "demand.level_drift_sigma must be >= 0")
         _require(self.level_drift_halflife_days > 0, "demand.level_drift_halflife_days must be > 0")
+        _require(0 <= self.shock_prob <= 1, "demand.shock_prob must be in [0, 1]")
+        _require(self.shock_length_days >= 1, "demand.shock_length_days must be >= 1")
+        _require(0 <= self.shock_multiplier <= 1, "demand.shock_multiplier must be in [0, 1]")
 
 
 @dataclass(frozen=True)

@@ -5,8 +5,8 @@ implementation. "Provisional" means we expect to revisit it when real data arriv
 
 | ID | Decision | Why | Status |
 |---|---|---|---|
-| D1 | Core problem v1: revenue lost to stockouts (censored demand), with calibrated uncertainty, avoidable vs unavoidable | Sharpest well-defined problem with testable ground truth in simulation | Accepted (avoidable/unavoidable split not built yet) |
-| D2 | Churn and pricing out of v1 | Scope control | Accepted |
+| D1 | Core problem v1: revenue lost to stockouts (censored demand), with calibrated uncertainty, avoidable vs unavoidable | Sharpest well-defined problem with testable ground truth in simulation | Accepted, refined by D22 (avoidable/unavoidable split not built yet) |
+| D2 | Churn and pricing out of v1 | Scope control | Accepted, see D22 for what "out of v1" means |
 | D3 | No autonomous actions; human in the loop | Trust and safety | Accepted |
 | D4 | Two evaluation tracks: public benchmark (method validity) and partner data (product validity) | Simulated results alone are not evidence | Accepted (neither track has run on real data yet) |
 | D5 | Data contract is first-class, with three tiers | Real data is messy; make requirements explicit | Accepted |
@@ -25,6 +25,9 @@ implementation. "Provisional" means we expect to revisit it when real data arriv
 | D18 | Uploaded datasets persist as CSV plus a small meta file | Simple, inspectable, testable everywhere | Provisional (parquet later) |
 | D19 | The importer never guesses: ambiguous dates are refused, missing days are never zero-filled unless explicitly requested, and every assumption is reported | Wrong silent assumptions corrupt estimates | Accepted |
 | D20 | Zero-build web UI served by the API server; no `innerHTML`; strict CSP; the contract lets a React app replace it later | Works offline, no toolchain, safe by construction | Accepted |
+| D21 | FreshRetailNet-50K is the first public benchmark file (method validity only), through `atlas.ingest.frn`; the adapter infers the stockout encoding from the file's own count column and refuses on doubt; profile first, descriptive run second, no accuracy claims | Only public data found with verified stockout labels; it is perishables (see D13), normalised, and has no price or on-hand | Accepted; see `docs/DATASET_ASSESSMENT.md` |
+| D22 | Atlas is revenue leakage intelligence: expected revenue, gap, causes, attribution, suggested actions. Stockout is the first cause module, not the whole product. v1 quantifies stockout only; the architecture and roadmap are organised for several causes; a second cause is chosen later by what data and simulation can support | The product goal is to find where revenue was lost versus expectation, why, and what to do. Quantifying one cause in v1 keeps the final submission achievable. Options considered: (a) broaden v1 to include a second cause now (more ambitious, higher risk of unvalidated claims); (b) stockout-only v1 inside a leakage architecture (chosen) | Accepted; see `docs/LEAKAGE_MODEL.md`. Would change if real data arrives early or a second cause proves cheap to validate |
+| D23 | The v0 gap table (`atlas.leakage`) reports expected vs actual revenue with the stockout estimate and an "unexplained" remainder, at period level only. Unexplained is a screening signal (z-style alert per store-SKU period), not a currency estimate, and carries no calibration claim. Thin periods (under 5 expected units) get no z | Evaluation (FINDINGS section 7) shows the baseline runs 4-6% low, which dominates the unexplained total; alerts are specific but insensitive. Options: (a) hide the gap until the baseline is fixed; (b) ship it as a labelled screening signal (chosen); (c) fleet-relative scoring (tested ad hoc, not clearly better) | Accepted. Would change if a baseline with bias under 1% that tracks level changes is found (D14) or if store-wide scenarios show good detection |
 
 ## Research questions and status
 
