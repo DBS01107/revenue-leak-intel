@@ -70,9 +70,20 @@ def _demand_shock(cfg: SimConfig, shape: tuple[int, int, int]) -> np.ndarray:
     s_dim, k_dim, t_dim = shape
     dem = cfg.demand
     rng_shock = np.random.default_rng(np.random.SeedSequence(cfg.seed).spawn(3)[2])
-    has = rng_shock.random((s_dim, k_dim)) < dem.shock_prob
     latest_start = max(t_dim - dem.shock_length_days, 1)
-    start = rng_shock.integers(0, latest_start, size=(s_dim, k_dim))
+    if dem.shock_scope == "store_sku":  # draw order kept as in the first release
+        has = rng_shock.random((s_dim, k_dim)) < dem.shock_prob
+        start = rng_shock.integers(0, latest_start, size=(s_dim, k_dim))
+    else:
+        n_units = s_dim if dem.shock_scope == "store" else k_dim
+        has_u = rng_shock.random(n_units) < dem.shock_prob
+        start_u = rng_shock.integers(0, latest_start, size=n_units)
+        if dem.shock_scope == "store":
+            has = np.broadcast_to(has_u[:, None], (s_dim, k_dim))
+            start = np.broadcast_to(start_u[:, None], (s_dim, k_dim))
+        else:
+            has = np.broadcast_to(has_u[None, :], (s_dim, k_dim))
+            start = np.broadcast_to(start_u[None, :], (s_dim, k_dim))
     day = np.arange(t_dim)[None, None, :]
     begin = start[:, :, None]
     return has[:, :, None] & (day >= begin) & (day < begin + dem.shock_length_days)

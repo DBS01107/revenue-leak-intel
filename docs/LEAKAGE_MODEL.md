@@ -47,7 +47,7 @@ observations ──> expected revenue ──> gap ──> mechanism modules ─�
 | Mechanism | Needs | Status |
 |---|---|---|
 | Stockout (censored demand) | T2 | implemented; validated in simulation only; FRN run is descriptive (D21) |
-| Promotion or price effects | T1 | candidate for the second module; not started |
+| Promotion or price effects | T1 | candidate for the second module; not started (gated by D24) |
 | Assortment changes (delisting, late listing) | T1 (`in_assortment`) | candidate; not started |
 | Receiving or supply failures | T3 | candidate; not started |
 | General demand shift (trend, seasonality) | T1 | belongs in the expected-revenue baseline and the residual |
@@ -65,6 +65,13 @@ available to us can support and what a simulator can validate.
 - **Never claim causation it cannot support.** Observational data shows association with an
   assumed counterfactual; wording in the API and UI says "estimated" and "suspected".
 - **Respect overlap rules** and leave a residual.
+
+## What simulation says about a second cause (D23, D24)
+
+With the local-window baseline, a 30% store-wide dip over 14 days is flagged in at most 28% of shocked
+store-periods; per store-SKU almost none are caught; amounts are low-biased; SKU-wide causes are out of
+reach. So v1 serves stockout only and reports other causes as "not assessed". The next research step is a
+baseline the event cannot contaminate (peer-based across stores, or prior-year). See FINDINGS sections 7-8.
 
 ## Hard problems we have not solved
 

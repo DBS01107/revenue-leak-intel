@@ -173,6 +173,51 @@ Limits: one shock shape, independent across store-SKUs, so we have not tested st
 causes, where noise averages out and detection should be far better. One inventory policy.
 Everything is simulation.
 
+## 8. Store-wide and SKU-wide causes (M9)
+
+Simulation only. 10 worlds per cell, 12 stores x 40 SKUs x 365 days. A shock hits 30% of units (stores or
+SKUs) for 14 days; all series of an affected unit dip together. Reproduce:
+`python -m atlas.evaluation.leakage_scope --config configs/baseline.yaml --seeds 10 --out results/leakage_scope.csv`
+
+Unit-periods are 28 days. "Peer-relative" subtracts the median across units in the same period, to cancel
+the common baseline bias from section 7. Alerts: raw is z > 2; peer-relative is above 3 robust standard
+deviations of the peer-relative score. All figures are means over worlds.
+
+Store scope (the dip is a real share of the store's revenue in the shocked period):
+
+| | dip 10%, window 28 | dip 10%, window 91 | dip 30%, window 28 | dip 30%, window 91 |
+|---|---|---|---|---|
+| True lost revenue in shocked periods | 4.7% | 4.6% | 14.7% | 14.2% |
+| Shocked periods flagged, raw z | 0% | 4% | 2.5% | 27.5% |
+| Shocked periods flagged, peer-relative | 4% | 2% | 20% | 28% |
+| Clean periods flagged, raw / peer-relative | 0% / 0.1% | 0.4% / 0.6% | 0% / 0.1% | 0.6% / 0.1% |
+| True amount recovered, raw | -43% | -18% | 16% | 45% |
+| True amount recovered, peer-relative | 31% | 52% | 36% | 68% |
+| Spread of the peer-relative score on clean stores (points of %) | 3.2 | 4.1 | 3.2 | 4.1 |
+
+SKU scope: raw detection 0-5% at a 10% dip and 4-22% at a 30% dip; peer-relative detection is 0% everywhere;
+the peer-relative score on clean SKUs has a spread of 13-20 points, so its amounts (0.5x to 1.35x of the
+truth, no pattern) mean nothing.
+
+What this says, plainly:
+
+- **The peer-relative score does remove the common baseline bias for stores.** On clean stores its mean is
+  about 0 (raw unexplained is -3.7%). It does not for SKUs (mean -2.7 to -4.3 points).
+- **That is not enough to detect realistic causes.** A 14-day, 30% store-wide dip (about 15% of the period's
+  revenue) is flagged in only 20-28% of shocked store-periods, at best. Clean stores are rarely flagged
+  (under 1%): specific, but insensitive, as in section 7.
+- **Amounts are low-biased.** Peer-relative recovers 31-68% of the true amount, rising with the baseline
+  window. That is consistent with the baseline absorbing part of the dip (the window contains dip days) but
+  we did not isolate the cause.
+- **A large dip is found.** In the unit tests' small worlds (a 90% store-wide dip) peer-relative detection is
+  at least 75% with few false alarms and recovers 75-92% of the amount. So the machinery works; the baseline
+  is not sharp enough for moderate dips.
+- **SKU-wide causes are out of reach** with this baseline: SKU-level totals are too noisy.
+
+Limits: one episode length (14 days), one episode per unit, shocks independent across units, one baseline
+family, one inventory policy. Real causes can be longer and deeper than this, and also correlated across
+units, which would break the peer median. Everything is simulation.
+
 ## Not yet known
 
 Real-world behaviour of any of this; slow-mover handling; the arrival profile in real stores;

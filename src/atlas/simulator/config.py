@@ -43,6 +43,9 @@ class DemandConfig:
     shock_prob: float = 0.0
     shock_length_days: int = 21
     shock_multiplier: float = 0.6
+    # Who a shock hits: "store_sku" (independent per series), "store" (all SKUs in an affected
+    # store share one episode) or "sku" (an affected SKU dips in every store at the same time).
+    shock_scope: str = "store_sku"
 
     def __post_init__(self) -> None:
         _require(self.base_rate_median > 0, "demand.base_rate_median must be > 0")
@@ -58,6 +61,10 @@ class DemandConfig:
         _require(0 <= self.shock_prob <= 1, "demand.shock_prob must be in [0, 1]")
         _require(self.shock_length_days >= 1, "demand.shock_length_days must be >= 1")
         _require(0 <= self.shock_multiplier <= 1, "demand.shock_multiplier must be in [0, 1]")
+        _require(
+            self.shock_scope in ("store_sku", "store", "sku"),
+            "demand.shock_scope must be 'store_sku', 'store' or 'sku'",
+        )
 
 
 @dataclass(frozen=True)

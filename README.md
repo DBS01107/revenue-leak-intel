@@ -46,6 +46,7 @@ Other things to try:
 |---|---|
 | Compare estimators against sealed ground truth | `python -m atlas.evaluation --config configs/baseline.yaml --seeds 20 --out results/my_run.csv` |
 | Score the expected-revenue gap table against truth (with a non-stockout cause) | `python -m atlas.evaluation.leakage --config configs/baseline.yaml --seeds 10 --out results/my_leakage.csv` |
+| Score store-wide and SKU-wide causes against truth | `python -m atlas.evaluation.leakage_scope --config configs/baseline.yaml --seeds 10 --out results/my_scope.csv` |
 | Stress-test interval coverage (7 scenarios) | `python -m atlas.evaluation.calibrate --config configs/baseline.yaml --seeds 10` |
 | Generate a dataset to disk | `python -m atlas.simulator --config configs/baseline.yaml --out data/baseline` |
 | Check a partner's CSV against the contract | `python -m atlas.ingest suggest file.csv --tier 2 --write mapping.json` then `python -m atlas.ingest check ...` |
