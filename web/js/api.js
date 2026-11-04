@@ -50,6 +50,7 @@ export function createApi(fetchFn, base = "") {
     methods: () => request("/v1/methods"),
     quality: (id) => request(`/v1/datasets/${seg(id)}/quality`),
     summary: (id, method) => request(`/v1/datasets/${seg(id)}/summary`, { query: { method } }),
+    leakage: (id, method) => request(`/v1/datasets/${seg(id)}/leakage`, { query: { method } }),
     timeseries: (id, method, granularity) =>
       request(`/v1/datasets/${seg(id)}/timeseries`, { query: { method, granularity } }),
     opportunities: (id, query) => request(`/v1/datasets/${seg(id)}/opportunities`, { query }),

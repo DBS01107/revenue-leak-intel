@@ -88,7 +88,51 @@ export function createViews({ h, s }) {
     );
   }
 
-  function overview({ summary, series, granularity, onGranularity }) {
+  function mechanismCard(m) {
+    return h(
+      "section",
+      { class: "kpi mechanism" },
+      h("h3", null, m.name),
+      estimateBlock(m.lost_revenue),
+      h("p", { class: "muted small" }, `estimated lost revenue · ${m.series_with_stockouts} store-SKUs affected`),
+      m.suggested_actions.length
+        ? h("ul", { class: "actions" }, m.suggested_actions.map((a) => h("li", null, a)))
+        : null,
+    );
+  }
+
+  // Causes Atlas did not measure: grouped by reason so one sentence is not repeated per cause.
+  // Never a number, a zero or a bar.
+  function notAssessedPanel(items) {
+    const groups = new Map();
+    for (const m of items) groups.set(m.reason, [...(groups.get(m.reason) ?? []), m.name]);
+    return h(
+      "section",
+      { class: "panel not-assessed", "aria-label": "Causes not assessed" },
+      h("h3", null, "Not assessed"),
+      h("p", { class: "muted small" }, "These causes were not measured. That is not the same as zero."),
+      [...groups].map(([reason, names]) =>
+        h("p", { class: "na-group" }, h("strong", null, names.join(", ")), h("br"), h("span", { class: "muted small" }, reason)),
+      ),
+    );
+  }
+
+  // Revenue leakage by cause.
+  function mechanisms(leakage, shownCaveats) {
+    const measured = leakage.mechanisms.filter((m) => m.status === "quantified");
+    const unmeasured = leakage.mechanisms.filter((m) => m.status !== "quantified");
+    const extra = leakage.caveats.filter((c) => !shownCaveats.includes(c));
+    return h(
+      "section",
+      { class: "mechanisms", "aria-label": "Revenue leakage by cause" },
+      h("h2", null, "Where revenue is lost"),
+      measured.length ? h("div", { class: "kpis" }, measured.map(mechanismCard)) : null,
+      unmeasured.length ? notAssessedPanel(unmeasured) : null,
+      notes(extra),
+    );
+  }
+
+  function overview({ summary, series, leakage, granularity, onGranularity }) {
     const select = h(
       "select",
       { "aria-label": "Chart granularity", onChange: (e) => onGranularity(e.target.value) },
@@ -100,6 +144,8 @@ export function createViews({ h, s }) {
       h("h2", null, "Overview"),
       h("p", { class: "muted" }, `${summary.period.start} to ${summary.period.end} · method ${summary.method.method_id}`),
       notes(summary.caveats),
+      leakage ? mechanisms(leakage, summary.caveats) : null,
+      h("h2", null, "Stockouts in detail"),
       h(
         "div",
         { class: "kpis" },

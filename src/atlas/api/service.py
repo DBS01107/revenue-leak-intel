@@ -21,12 +21,18 @@ import numpy as np
 import pandas as pd
 
 from atlas import __version__
+from atlas.api.mechanisms import (
+    EXTRA_CAVEATS,
+    MECHANISMS,
+    STOCKOUT_ACTIONS,
+    unavailable_reason,
+)
 from atlas.api.uncertainty import make_estimate
 from atlas.contract import ValidationReport, validate_observations
 from atlas.estimators import estimate_lost_sales, to_panel
 from atlas.ingest import MappingError, apply_mapping, suggest_mapping
 
-API_VERSION = "0.1.0"
+API_VERSION = "0.2.0"
 DEFAULT_METHOD = "covariate_cond"
 
 METHOD_INFO: dict[str, dict] = {
@@ -388,15 +394,28 @@ def quality(ds: Dataset, _: dict) -> dict:
     return _quality_body(ds)
 
 
-def summary(ds: Dataset, q: dict) -> dict:
-    method = _param(q, "method", DEFAULT_METHOD)
-    df = ds.estimates(method)
-    flagged = df["flagged"]
+def _stockout_headline(df: pd.DataFrame) -> dict:
+    """Stockout figures shared by /summary and /leakage."""
     rows = _series_rows(df)
     total_rev = sum(r["lost_revenue_value"] for r in rows)
     low_rev = sum(r["lost_revenue_value"] for r in rows if r["confidence"] == "low")
     return {
+        "lost_units": _sum_estimate(df, "est_lost_units", "est_lost_sd"),
+        "lost_revenue": _sum_estimate(df, "est_lost_revenue", "sd_revenue"),
+        "lost_margin": _margin_estimate(df),
+        "flagged_days": int(df["flagged"].sum()),
+        "series_with_stockouts": len(rows),
+        "low_confidence_revenue_share": round(low_rev / total_rev, 4) if total_rev > 0 else 0.0,
+    }
+
+
+def summary(ds: Dataset, q: dict) -> dict:
+    method = _param(q, "method", DEFAULT_METHOD)
+    df = ds.estimates(method)
+    head = _stockout_headline(df)
+    return {
         "dataset_id": ds.dataset_id,
+        "mechanism": "stockout",
         "is_synthetic": ds.is_synthetic,
         "method": _method_ref(method),
         "period": {
@@ -404,14 +423,64 @@ def summary(ds: Dataset, q: dict) -> dict:
             "end": df["date"].max().date().isoformat(),
         },
         "observed_revenue": round(float(df["net_revenue"].sum()), 2),
-        "lost_units": _sum_estimate(df, "est_lost_units", "est_lost_sd"),
-        "lost_revenue": _sum_estimate(df, "est_lost_revenue", "sd_revenue"),
-        "lost_margin": _margin_estimate(df),
-        "flagged_days": int(flagged.sum()),
+        "lost_units": head["lost_units"],
+        "lost_revenue": head["lost_revenue"],
+        "lost_margin": head["lost_margin"],
+        "flagged_days": head["flagged_days"],
         "series_count": int(df.groupby(["store_id", "sku_id"]).ngroups),
-        "series_with_stockouts": len(rows),
-        "low_confidence_revenue_share": round(low_rev / total_rev, 4) if total_rev > 0 else 0.0,
+        "series_with_stockouts": head["series_with_stockouts"],
+        "low_confidence_revenue_share": head["low_confidence_revenue_share"],
         "caveats": _caveats(ds),
+    }
+
+
+def _mechanism_result(spec: dict, ds: Dataset, method: str) -> dict:
+    """One entry of /leakage: quantified (stockout, tier 2+) or not_assessed with a reason."""
+    base = {
+        "mechanism_id": spec["mechanism_id"],
+        "name": spec["name"],
+        "description": spec["description"],
+        "requires": list(spec["requires"]),
+        "method": None,
+        "accounting_layer": None,
+        "lost_units": None,
+        "lost_revenue": None,
+        "lost_margin": None,
+        "flagged_days": None,
+        "series_with_stockouts": None,
+        "low_confidence_revenue_share": None,
+        "suggested_actions": [],
+    }
+    if spec["mechanism_id"] == "stockout" and ds.tier >= spec["min_tier"]:
+        head = _stockout_headline(ds.estimates(method))
+        return base | head | {
+            "status": "quantified",
+            "reason_code": None,
+            "reason": None,
+            "method": _method_ref(method),
+            "accounting_layer": "estimated_shortfall",
+            "suggested_actions": list(STOCKOUT_ACTIONS),
+        }
+    code, reason = unavailable_reason(spec, ds.tier)
+    return base | {"status": "not_assessed", "reason_code": code, "reason": reason}
+
+
+def leakage(ds: Dataset, q: dict) -> dict:
+    """GET /v1/datasets/{id}/leakage: revenue leakage by mechanism, honest about what is measured."""
+    method = _param(q, "method", DEFAULT_METHOD)
+    if method not in METHOD_INFO:
+        raise ApiError(400, "unknown_method", f"unknown method {method!r}")
+    obs = ds.obs
+    return {
+        "dataset_id": ds.dataset_id,
+        "is_synthetic": ds.is_synthetic,
+        "period": {
+            "start": obs["date"].min().date().isoformat(),
+            "end": obs["date"].max().date().isoformat(),
+        },
+        "observed_revenue": round(float(obs["net_revenue"].sum()), 2),
+        "mechanisms": [_mechanism_result(spec, ds, method) for spec in MECHANISMS],
+        "caveats": [*_caveats(ds), *EXTRA_CAVEATS],
     }
 
 
@@ -437,6 +506,7 @@ def timeseries(ds: Dataset, q: dict) -> dict:
         )
     return {
         "dataset_id": ds.dataset_id,
+        "mechanism": "stockout",
         "method": _method_ref(method),
         "granularity": gran,
         "points": points,
@@ -472,6 +542,7 @@ def opportunities(ds: Dataset, q: dict) -> dict:
         items.append(item)
     return {
         "dataset_id": ds.dataset_id,
+        "mechanism": "stockout",
         "method": _method_ref(method),
         "sort": sort,
         "total": total,
@@ -506,6 +577,7 @@ def opportunity_detail(ds: Dataset, q: dict, store_id: str, sku_id: str) -> dict
     ]
     return {
         "dataset_id": ds.dataset_id,
+        "mechanism": "stockout",
         "method": _method_ref(method),
         "store_id": store_id,
         "sku_id": sku_id,
@@ -572,6 +644,7 @@ _ROUTES: list[tuple[re.Pattern[str], str, tuple[str, ...]]] = [
     (re.compile(rf"^/v1/datasets/{_ID}$"), "dataset", ("GET", "DELETE")),
     (re.compile(rf"^/v1/datasets/{_ID}/quality$"), "quality", ("GET",)),
     (re.compile(rf"^/v1/datasets/{_ID}/summary$"), "summary", ("GET",)),
+    (re.compile(rf"^/v1/datasets/{_ID}/leakage$"), "leakage", ("GET",)),
     (re.compile(rf"^/v1/datasets/{_ID}/timeseries$"), "timeseries", ("GET",)),
     (re.compile(rf"^/v1/datasets/{_ID}/opportunities$"), "opportunities", ("GET",)),
     (
@@ -584,6 +657,7 @@ _DS_HANDLERS = {
     "dataset": get_dataset,
     "quality": quality,
     "summary": summary,
+    "leakage": leakage,
     "timeseries": timeseries,
     "opportunities": opportunities,
 }

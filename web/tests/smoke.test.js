@@ -11,6 +11,7 @@ const FX = {
   datasets: fixture("datasets"),
   quality: fixture("quality"),
   summary: fixture("summary"),
+  leakage: fixture("leakage"),
   timeseries: fixture("timeseries_week"),
   opportunities: fixture("opportunities_top20"),
   detail: fixture("opportunity_detail"),
@@ -33,6 +34,7 @@ function makeEnv({ datasets = FX.datasets, overrides = {} } = {}) {
     if (method === "GET" && path === "/v1/datasets") return reply(200, datasets);
     if (path.endsWith("/quality")) return reply(200, FX.quality);
     if (path.endsWith("/summary")) return reply(200, FX.summary);
+    if (path.endsWith("/leakage")) return reply(200, FX.leakage);
     if (path.endsWith("/timeseries")) return reply(200, FX.timeseries);
     if (path.endsWith("/opportunities")) return reply(200, FX.opportunities);
     if (path.includes("/opportunities/")) return reply(200, FX.detail);
@@ -66,6 +68,45 @@ test("overview renders KPIs, the simulated-data banner and a chart", async () =>
   assert.match(el(env, "sim").textContent, /Simulated data/);
   assert.ok(byTag(el(env, "app"), "path").length >= 2); // band + line
   assert.match(el(env, "app").textContent, /not a guarantee/);
+});
+
+test("overview shows leakage by cause: stockouts quantified, the rest grouped as not assessed", async () => {
+  const env = makeEnv();
+  await main(env);
+  const app = el(env, "app");
+  const hasClass = (name) => (n) => (n.attrs.class ?? "").split(" ").includes(name);
+  assert.match(app.textContent, /Where revenue is lost/);
+  const measured = FX.leakage.mechanisms.filter((m) => m.status === "quantified");
+  const unmeasured = FX.leakage.mechanisms.filter((m) => m.status !== "quantified");
+  assert.equal(findAll(app, hasClass("mechanism")).length, measured.length);
+  assert.ok(findAll(findAll(app, hasClass("mechanism"))[0], hasClass("estimate")).length > 0); // the check below can fail
+  const [panel] = findAll(app, hasClass("not-assessed"));
+  for (const m of unmeasured) assert.ok(panel.textContent.includes(m.name), m.name);
+  assert.match(panel.textContent, /not the same as zero/);
+  assert.equal(findAll(panel, hasClass("estimate")).length, 0); // no figure on an unmeasured cause
+  assert.equal(findAll(panel, (n) => n.tag === "svg").length, 0); // and no bar
+  assert.equal(panel.textContent.split("No validated method yet").length - 1, 1); // reason shown once
+  assert.match(app.textContent, /does not mean they cost nothing/);
+  assert.ok(env.calls.some((c) => c.includes("/leakage")));
+  assert.match(app.textContent, /replenishment timing/); // suggested investigations are shown
+});
+
+test("when nothing is quantified (for example tier 1 data) only the not-assessed panel appears", async () => {
+  const none = structuredClone(FX.leakage);
+  for (const m of none.mechanisms) {
+    Object.assign(m, { status: "not_assessed", reason_code: "data_tier_insufficient", reason: "Needs tier 2 data; this dataset is tier 1.", lost_revenue: null, lost_units: null, lost_margin: null, method: null, accounting_layer: null, suggested_actions: [] });
+  }
+  const env = makeEnv({ overrides: { "/leakage": (_u, _o, reply) => reply(200, none) } });
+  await main(env);
+  const app = el(env, "app");
+  assert.equal(findAll(app, (n) => (n.attrs.class ?? "").split(" ").includes("mechanism")).length, 0);
+  assert.match(findAll(app, (n) => (n.attrs.class ?? "").split(" ").includes("not-assessed"))[0].textContent, /Stockouts/);
+});
+
+test("a failing leakage request reaches the banner instead of showing a half page", async () => {
+  const env = makeEnv({ overrides: { "/leakage": (_u, _o, reply) => reply(500, { error: { code: "internal_error", message: "leak boom" } }) } });
+  await main(env);
+  assert.match(el(env, "banner").textContent, /leak boom/);
 });
 
 test("opportunities table, drill-down and back", async () => {

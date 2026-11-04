@@ -153,8 +153,12 @@ export async function main(env) {
       const id = state.datasetId;
       let node;
       if (route.name === "overview") {
-        const [summary, series] = await Promise.all([api.summary(id, state.method), api.timeseries(id, state.method, state.granularity)]);
-        node = views.overview({ summary, series, granularity: state.granularity, onGranularity: (g) => { state.granularity = g; render(); } });
+        const [summary, series, leakage] = await Promise.all([
+          api.summary(id, state.method),
+          api.timeseries(id, state.method, state.granularity),
+          api.leakage(id, state.method),
+        ]);
+        node = views.overview({ summary, series, leakage, granularity: state.granularity, onGranularity: (g) => { state.granularity = g; render(); } });
       } else if (route.name === "opportunities") {
         const query = { method: state.method, sort: state.opp.sort, store_id: state.opp.store_id, sku_id: state.opp.sku_id, limit: PAGE_SIZE, offset: state.opp.offset };
         const list = await api.opportunities(id, query);

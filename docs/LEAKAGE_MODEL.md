@@ -66,12 +66,23 @@ available to us can support and what a simulator can validate.
   assumed counterfactual; wording in the API and UI says "estimated" and "suspected".
 - **Respect overlap rules** and leave a residual.
 
+## Where this shows up in the product (D25)
+
+The API (0.2) exposes this model as `GET /v1/datasets/{id}/leakage`: one entry per mechanism, stockout
+`quantified`, the others `not_assessed` with a reason. The Overview screen renders it as "Where revenue is
+lost".
+
 ## What simulation says about a second cause (D23, D24)
 
 With the local-window baseline, a 30% store-wide dip over 14 days is flagged in at most 28% of shocked
 store-periods; per store-SKU almost none are caught; amounts are low-biased; SKU-wide causes are out of
 reach. So v1 serves stockout only and reports other causes as "not assessed". The next research step is a
 baseline the event cannot contaminate (peer-based across stores, or prior-year). See FINDINGS sections 7-8.
+
+A peer baseline plus a combined, peer-relative alert score (`atlas.leakage.peer`, `atlas.leakage.alerts`)
+raised detection of a 30% store-wide dip to 69% with under 1% false alarms, narrowly missing the 70% bar
+set in advance (D26), so the gate stays closed. SKU-wide and chain-wide causes remain invisible to it.
+See FINDINGS section 9.
 
 ## Hard problems we have not solved
 

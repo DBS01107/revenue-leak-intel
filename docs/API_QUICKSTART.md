@@ -20,11 +20,32 @@ Regenerate fixtures after a contract change:
 | Path | Use it for |
 |---|---|
 | `/v1/health`, `/v1/methods`, `/v1/datasets` | app shell, method info, dataset picker |
-| `/v1/datasets/{id}/summary` | headline cards: lost revenue/units/margin with intervals |
+| `/v1/datasets/{id}/leakage` | revenue leakage **by mechanism**: what is quantified and what is not assessed (works for any tier) |
+| `/v1/datasets/{id}/summary` | headline cards for the stockout mechanism: lost revenue/units/margin with intervals |
 | `/v1/datasets/{id}/timeseries?granularity=week` | trend chart (observed vs lost revenue) |
 | `/v1/datasets/{id}/opportunities?sort=&limit=&offset=&store_id=&sku_id=` | ranked table |
 | `/v1/datasets/{id}/opportunities/{store}/{sku}` | drill-down: daily series for one store-SKU |
 | `/v1/datasets/{id}/quality` | data-contract validation report |
+
+## Leakage by mechanism (API 0.2)
+
+`GET /v1/datasets/{id}/leakage` returns one `MechanismResult` per leakage cause. Today only
+`stockout` is `quantified` (tier 2+ data). Every other cause is `not_assessed` with a `reason_code`:
+`data_tier_insufficient` (the dataset lacks the columns) or `no_validated_method` (Atlas has no method
+that passed testing; see `docs/FINDINGS.md` sections 7-8).
+
+- **Not assessed means not measured. It is never zero.** Its amounts are `null`; do not render a number,
+  a zero, or a bar for it.
+- `accounting_layer` says what kind of number an amount is (`estimated_shortfall` today).
+- `suggested_actions` are things for a person to investigate, not commands.
+- `mechanism_id` is an open set: show unknown ids generically instead of failing.
+
+### Changes in 0.2.0 (additive: 0.1 clients keep working)
+
+- New endpoint `/v1/datasets/{id}/leakage`.
+- New required field `mechanism` (always `"stockout"` for now) on the summary, timeseries,
+  opportunities and opportunity-detail responses.
+- `api_version` is `0.2.0`. No field was removed, renamed or re-typed, and no number changed.
 
 ## Rules the UI must follow
 

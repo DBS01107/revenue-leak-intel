@@ -27,11 +27,12 @@ import pandas as pd
 
 from atlas.contract import validate_observations
 from atlas.evaluation.leakage import PERIOD, true_components, with_demand
-from atlas.leakage import aggregate_gap, build_gap
+from atlas.leakage import aggregate_gap, build_gap, flag_alerts, unit_scores
 from atlas.simulator import SimConfig, simulate
 
 SCOPES: tuple[str, ...] = ("store", "sku")
 UNIT = {"store": "store_id", "sku": "sku_id"}
+BASELINES: tuple[str, ...] = ("local", "peer")
 MULTIPLIERS: tuple[float, ...] = (0.9, 0.7)
 HALF_WINDOWS: tuple[int, ...] = (28, 91)
 SHOCK = {"shock_prob": 0.3, "shock_length_days": 14}
@@ -41,9 +42,15 @@ REL_ALERT = 3.0  # in robust standard deviations of the peer-relative score
 MAD_TO_SD = 1.4826
 
 
-def score_scope(obs: pd.DataFrame, truth: pd.DataFrame, scope: str, half_window: int) -> dict:
+def score_scope(
+    obs: pd.DataFrame,
+    truth: pd.DataFrame,
+    scope: str,
+    half_window: int,
+    baseline: str = "local",
+) -> dict:
     unit = UNIT[scope]
-    full = true_components(build_gap(obs, half_window=half_window), truth)
+    full = true_components(build_gap(obs, half_window=half_window, baseline=baseline), truth)
     est = full.drop(columns=[c for c in full.columns if c.startswith("true_")])
     per = aggregate_gap(est, by=(unit,), freq=PERIOD)
     truth_p = (
@@ -69,7 +76,20 @@ def score_scope(obs: pd.DataFrame, truth: pd.DataFrame, scope: str, half_window:
     def rate(mask: pd.Series, alert: pd.Series) -> float:
         return float(alert[mask].mean()) if mask.any() else np.nan
 
+    # precision-weighted score (Stouffer) compared with peers; see atlas.leakage.alerts
+    scores = flag_alerts(unit_scores(est, unit=unit)).merge(
+        truth_p[[unit, "date", "active"]], on=[unit, "date"], validate="one_to_one"
+    )
+    judged = scores["z_relative"].notna()
+    z_pos = judged & (scores["active"] >= POSITIVE_SHARE)
+    z_clean = judged & (scores.groupby(unit)["active"].transform("max") == 0)
+
     return {
+        "tpr_z": rate(z_pos, scores["alert"]),
+        "fpr_z": rate(z_clean, scores["alert"]),
+        "z_positive_mean": float(scores.loc[z_pos, "z_relative"].mean()) if z_pos.any() else np.nan,
+        "z_clean_sd": float(scores.loc[z_clean, "z_relative"].std()),
+        "z_periods_positive": int(z_pos.sum()),
         "units_positive_periods": int(positive.sum()),
         "units_clean_periods": int(clean.sum()),
         "tpr_raw": rate(positive, raw_alert),
@@ -98,7 +118,9 @@ def run_experiment(
     scopes: tuple[str, ...] = SCOPES,
     multipliers: tuple[float, ...] = MULTIPLIERS,
     half_windows: tuple[int, ...] = HALF_WINDOWS,
+    baselines: tuple[str, ...] = ("local",),
 ) -> pd.DataFrame:
+    """The peer baseline ignores the window (only the stockout estimate uses it): one run."""
     rows = []
     for scope in scopes:
         for mult in multipliers:
@@ -111,17 +133,20 @@ def run_experiment(
                 )
                 res = simulate(world)
                 validate_observations(res.observations, tier=world.tier).raise_if_errors()
-                for hw in half_windows:
-                    rows.append(
-                        {"scope": scope, "multiplier": mult, "seed": seed, "half_window": hw}
-                        | score_scope(res.observations, res.truth, scope, hw)
-                    )
+                for baseline in baselines:
+                    for hw in half_windows if baseline == "local" else half_windows[:1]:
+                        rows.append(
+                            {"baseline": baseline, "scope": scope, "multiplier": mult,
+                             "seed": seed, "half_window": hw}
+                            | score_scope(res.observations, res.truth, scope, hw, baseline)
+                        )
     return pd.DataFrame(rows)
 
 
 def summarize(results: pd.DataFrame) -> pd.DataFrame:
-    metrics = [c for c in results.columns if c not in ("scope", "multiplier", "seed", "half_window")]
-    return results.groupby(["scope", "multiplier", "half_window"], sort=False)[metrics].mean()
+    keys = ["baseline", "scope", "multiplier", "half_window"]
+    metrics = [c for c in results.columns if c not in (*keys, "seed")]
+    return results.groupby(keys, sort=False)[metrics].mean()
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -132,6 +157,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--n-stores", type=int, default=12, help="stores per world (store scope needs many)")
     parser.add_argument("--n-skus", type=int, default=40)
     parser.add_argument("--half-windows", type=str, default=",".join(map(str, HALF_WINDOWS)))
+    parser.add_argument("--baselines", type=str, default="local", help="local, peer or local,peer")
+    parser.add_argument("--scopes", type=str, default=",".join(SCOPES))
     parser.add_argument("--multipliers", type=str, default=",".join(map(str, MULTIPLIERS)))
     parser.add_argument("--out", type=Path, default=Path("results/leakage_scope.csv"))
     args = parser.parse_args(argv)
@@ -143,13 +170,16 @@ def main(argv: list[str] | None = None) -> int:
     results = run_experiment(
         cfg,
         seeds,
+        scopes=tuple(args.scopes.split(",")),
+        baselines=tuple(args.baselines.split(",")),
         multipliers=tuple(float(x) for x in args.multipliers.split(",")),
         half_windows=tuple(int(x) for x in args.half_windows.split(",")),
     )
     args.out.parent.mkdir(parents=True, exist_ok=True)
     results.to_csv(args.out, index=False)
     show = [
-        "true_other_pct_of_positive_expected", "tpr_raw", "fpr_raw", "tpr_rel", "fpr_rel",
+        "true_other_pct_of_positive_expected", "tpr_z", "fpr_z", "z_periods_positive", "z_positive_mean",
+        "z_clean_sd", "tpr_raw", "fpr_raw", "tpr_rel", "fpr_rel",
         "recovery_raw", "recovery_rel", "clean_u_pct_mean", "clean_rel_mean", "clean_rel_sd",
         "units_positive_periods", "units_clean_periods",
     ]

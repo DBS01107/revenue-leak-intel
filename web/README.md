@@ -11,7 +11,8 @@ python -m atlas.api --config configs/baseline.yaml --no-web   # API only
 
 ## Screens
 
-- **Overview**: KPIs (lost revenue, units, margin, stockout days, low-confidence share), a trend chart with the
+- **Overview**: "Where revenue is lost" (one card per leakage mechanism from `/v1/datasets/{id}/leakage`;
+  unmeasured causes show "Not assessed", never a number), then stockout KPIs (lost revenue, units, margin, stockout days, low-confidence share), a trend chart with the
   estimated range, and the notes the API returns (including "Simulated data").
 - **Opportunities**: ranked store-SKUs; sort by best estimate or the conservative lower bound; filter by store/SKU; drill into a daily chart.
 - **Data**: datasets, data-quality report, CSV upload (contract columns), delete for uploaded datasets.

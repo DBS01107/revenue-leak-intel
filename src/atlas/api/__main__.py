@@ -26,6 +26,7 @@ def export_fixtures(store, out_dir: Path) -> list[Path]:
         "datasets": "/v1/datasets",
         "quality": f"{base}/quality",
         "summary": f"{base}/summary",
+        "leakage": f"{base}/leakage",
         "timeseries_week": f"{base}/timeseries",
         "opportunities_top20": f"{base}/opportunities",
         "opportunity_detail": f"{base}/opportunities/{first['store_id']}/{first['sku_id']}",

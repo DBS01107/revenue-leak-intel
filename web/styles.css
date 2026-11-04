@@ -60,3 +60,7 @@ td > .badge { margin-left: 0; }
 .chart .line { fill: none; stroke: var(--accent); stroke-width: 2; } .chart .line.dashed { stroke-dasharray: 5 4; stroke: var(--muted); }
 .chart .band { fill: var(--band); stroke: none; } .chart .flag { fill: var(--flag); }
 .footer { max-width: 1100px; margin: 24px auto; padding: 0 20px; color: var(--muted); font-size: 12px; }
+.mechanisms h2, .view > h2 { margin-top: 18px; }
+.mechanism ul.actions { margin: 8px 0 0; padding-left: 18px; font-size: 12px; color: var(--muted); }
+.panel.not-assessed { border-style: dashed; margin: 16px 0; }
+.na-group { margin: 8px 0 0; }

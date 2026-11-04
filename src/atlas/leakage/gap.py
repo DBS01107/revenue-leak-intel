@@ -32,6 +32,7 @@ import pandas as pd
 from atlas.estimators.baselines import detect_stockouts, estimate_lost_sales
 from atlas.estimators.censoring import estimate_dispersion
 from atlas.estimators.panel import to_panel
+from atlas.leakage.peer import peer_expected_units
 
 # A period with fewer expected units than this is too thin to judge: its z is left undefined
 # (NaN) instead of dividing by a near-zero noise estimate.
@@ -56,8 +57,16 @@ def build_gap(
     method: str = "covariate_cond",
     half_window: int = 28,
     k_dispersion: float | None = None,
+    baseline: str = "local",
 ) -> pd.DataFrame:
-    """One row per store-SKU-day with expected vs actual revenue and the stockout share."""
+    """One row per store-SKU-day with expected vs actual revenue and the stockout share.
+
+    ``baseline`` is "local" (window around each day, default) or "peer" (same SKU in other
+    stores; experimental, see atlas.leakage.peer). The stockout estimate always uses the
+    local-window estimator; ``half_window`` only affects that and the local baseline.
+    """
+    if baseline not in ("local", "peer"):
+        raise ValueError(f"baseline must be 'local' or 'peer', got {baseline!r}")
     est = estimate_lost_sales(obs, method, half_window, k_dispersion)
     panel = to_panel(obs, ["units_sold", "on_hand_end_of_day", "list_price", "discount_pct"])
     n, t = panel.shape
@@ -71,7 +80,13 @@ def build_gap(
     )
     if not aligned:  # estimator output must line up with the panel; refuse rather than misjoin
         raise ValueError("estimator output is not aligned with the observation panel")
-    mu = np.maximum(est["est_demand"].to_numpy(dtype=float).reshape(n, t), 0.0)  # fit can give -1e-16
+    if baseline == "peer":
+        mu = peer_expected_units(
+            sold, flagged, panel.arrays["discount_pct"].astype(float), panel.keys["sku_id"].to_numpy()
+        )
+    else:
+        mu = est["est_demand"].to_numpy(dtype=float).reshape(n, t)
+    mu = np.maximum(mu, 0.0)  # the fit can give -1e-16
     lost_revenue = est["est_lost_revenue"].to_numpy(dtype=float).reshape(n, t)
 
     k = k_dispersion if k_dispersion is not None else estimate_dispersion(sold, mu, ~flagged)

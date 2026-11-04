@@ -1,9 +1,12 @@
 openapi: 3.1.0
 info:
   title: Atlas API
-  version: 0.1.0
+  version: 0.2.0
   description: >
-    Read-only API for stockout-driven lost-revenue estimates (decision support only).
+    Read-only API for revenue leakage intelligence (decision support only). Version 0.2 quantifies one
+    mechanism, stockouts; GET /v1/datasets/{dataset_id}/leakage lists every mechanism with a status.
+    A mechanism with status not_assessed was NOT measured, which is not the same as zero. 0.2 is additive:
+    0.1 clients keep working.
     Every estimate is an Estimate object carrying an interval; intervals are PROVISIONAL
     (interval_basis = normal_provisional) and must not be read as guaranteed coverage.
     Responses for synthetic datasets carry is_synthetic = true and must never be presented
@@ -106,6 +109,21 @@ paths:
         - $ref: "#/components/parameters/Method"
       responses:
         "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/Summary"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /v1/datasets/{dataset_id}/leakage:
+    get:
+      summary: Revenue leakage by mechanism, with what is and is not measured
+      description: >
+        Works for any tier. Stockouts are quantified from tier 2 upward; every other mechanism is listed as
+        not_assessed with a reason_code (data_tier_insufficient or no_validated_method). Clients must show
+        not_assessed as "not measured", never as zero. Amounts are estimates with provisional intervals.
+      operationId: getLeakage
+      parameters:
+        - $ref: "#/components/parameters/DatasetId"
+        - $ref: "#/components/parameters/Method"
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/LeakageSummary"}}}}
         "400": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
   /v1/datasets/{dataset_id}/timeseries:
@@ -311,9 +329,10 @@ components:
       properties: {start: {type: string, format: date}, end: {type: string, format: date}}
     Summary:
       type: object
-      required: [dataset_id, is_synthetic, method, period, observed_revenue, lost_units, lost_revenue, lost_margin, flagged_days, series_count, series_with_stockouts, low_confidence_revenue_share, caveats]
+      required: [dataset_id, mechanism, is_synthetic, method, period, observed_revenue, lost_units, lost_revenue, lost_margin, flagged_days, series_count, series_with_stockouts, low_confidence_revenue_share, caveats]
       properties:
         dataset_id: {type: string}
+        mechanism: {type: string, description: "Which leakage mechanism these figures describe; always stockout in 0.2."}
         is_synthetic: {type: boolean}
         method: {$ref: "#/components/schemas/MethodRef"}
         period: {$ref: "#/components/schemas/Period"}
@@ -340,9 +359,10 @@ components:
         flagged_days: {type: integer}
     Timeseries:
       type: object
-      required: [dataset_id, method, granularity, points]
+      required: [dataset_id, mechanism, method, granularity, points]
       properties:
         dataset_id: {type: string}
+        mechanism: {type: string}
         method: {$ref: "#/components/schemas/MethodRef"}
         granularity: {type: string, enum: [week, month]}
         points: {type: array, items: {$ref: "#/components/schemas/TimePoint"}}
@@ -368,9 +388,10 @@ components:
           items: {type: string, enum: [slow_mover, few_flagged_days, wide_interval]}
     OpportunityList:
       type: object
-      required: [dataset_id, method, sort, total, limit, offset, items, caveats]
+      required: [dataset_id, mechanism, method, sort, total, limit, offset, items, caveats]
       properties:
         dataset_id: {type: string}
+        mechanism: {type: string}
         method: {$ref: "#/components/schemas/MethodRef"}
         sort: {type: string}
         total: {type: integer}
@@ -391,9 +412,10 @@ components:
         est_lost_revenue: {type: number}
     OpportunityDetail:
       type: object
-      required: [dataset_id, method, store_id, sku_id, flagged_days, lost_units, lost_revenue, lost_margin, confidence, confidence_reasons, days, caveats]
+      required: [dataset_id, mechanism, method, store_id, sku_id, flagged_days, lost_units, lost_revenue, lost_margin, confidence, confidence_reasons, days, caveats]
       properties:
         dataset_id: {type: string}
+        mechanism: {type: string}
         method: {$ref: "#/components/schemas/MethodRef"}
         store_id: {type: string}
         sku_id: {type: string}
@@ -405,4 +427,49 @@ components:
         confidence: {$ref: "#/components/schemas/Confidence"}
         confidence_reasons: {type: array, items: {type: string}}
         days: {type: array, items: {$ref: "#/components/schemas/DayRecord"}}
+        caveats: {type: array, items: {type: string}}
+    MechanismResult:
+      type: object
+      description: >
+        One leakage mechanism for a dataset. status quantified means the amounts are estimates (with
+        provisional intervals); not_assessed means Atlas did not measure it, and the amounts are null (not zero).
+      required: [mechanism_id, name, description, status, reason_code, reason, requires, method, accounting_layer, lost_units, lost_revenue, lost_margin, flagged_days, series_with_stockouts, low_confidence_revenue_share, suggested_actions]
+      properties:
+        mechanism_id: {type: string, description: "Open set: stockout, promo_price, assortment, supply, demand_shift today; more may be added."}
+        name: {type: string}
+        description: {type: string}
+        status: {type: string, enum: [quantified, not_assessed]}
+        reason_code:
+          description: Why a mechanism is not assessed. Null when quantified.
+          oneOf: [{type: string, enum: [data_tier_insufficient, no_validated_method]}, {type: "null"}]
+        reason: {type: [string, "null"]}
+        requires: {type: array, items: {type: string}}
+        method:
+          oneOf: [{$ref: "#/components/schemas/MethodRef"}, {type: "null"}]
+        accounting_layer:
+          description: What kind of number the amounts are (charter accounting layers). Null when not assessed.
+          oneOf: [{type: string, enum: [estimated_shortfall]}, {type: "null"}]
+        lost_units:
+          oneOf: [{$ref: "#/components/schemas/Estimate"}, {type: "null"}]
+        lost_revenue:
+          oneOf: [{$ref: "#/components/schemas/Estimate"}, {type: "null"}]
+        lost_margin:
+          description: Null unless quantified and the dataset has unit_cost (tier 3).
+          oneOf: [{$ref: "#/components/schemas/Estimate"}, {type: "null"}]
+        flagged_days: {type: [integer, "null"]}
+        series_with_stockouts: {type: [integer, "null"]}
+        low_confidence_revenue_share: {type: [number, "null"]}
+        suggested_actions:
+          type: array
+          description: Things for a person to investigate; never commands. Empty when not assessed.
+          items: {type: string}
+    LeakageSummary:
+      type: object
+      required: [dataset_id, is_synthetic, period, observed_revenue, mechanisms, caveats]
+      properties:
+        dataset_id: {type: string}
+        is_synthetic: {type: boolean}
+        period: {$ref: "#/components/schemas/Period"}
+        observed_revenue: {type: number}
+        mechanisms: {type: array, items: {$ref: "#/components/schemas/MechanismResult"}}
         caveats: {type: array, items: {type: string}}

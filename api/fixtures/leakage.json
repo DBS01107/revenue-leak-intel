@@ -1,0 +1,146 @@
+{
+  "dataset_id": "demo-baseline",
+  "is_synthetic": true,
+  "period": {
+    "start": "2025-01-01",
+    "end": "2025-12-31"
+  },
+  "observed_revenue": 1730246.29,
+  "mechanisms": [
+    {
+      "mechanism_id": "stockout",
+      "name": "Stockouts",
+      "description": "Sales lost because stock ran out before demand was served.",
+      "requires": [
+        "on_hand_end_of_day"
+      ],
+      "method": {
+        "method_id": "covariate_cond",
+        "version": "1"
+      },
+      "accounting_layer": "estimated_shortfall",
+      "lost_units": {
+        "value": 6648.97,
+        "sd": 676.84,
+        "lower": 5535.67,
+        "upper": 7762.26,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "lost_revenue": {
+        "value": 116026.98,
+        "sd": 11896.19,
+        "lower": 96459.49,
+        "upper": 135594.48,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "lost_margin": {
+        "value": 32769.29,
+        "sd": 3364.23,
+        "lower": 27235.62,
+        "upper": 38302.96,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "flagged_days": 7582,
+      "series_with_stockouts": 233,
+      "low_confidence_revenue_share": 0.0641,
+      "suggested_actions": [
+        "Review the highest-ranked store-SKUs under Opportunities first: check replenishment timing, safety stock and supplier reliability.",
+        "Treat low-confidence items as leads to verify, not as amounts to book.",
+        "Check whether zero end-of-day stock is planned sell-through (for example short shelf-life items) before treating it as a leak."
+      ],
+      "status": "quantified",
+      "reason_code": null,
+      "reason": null
+    },
+    {
+      "mechanism_id": "promo_price",
+      "name": "Promotion and price effects",
+      "description": "Revenue gained or lost through promotions and price changes.",
+      "requires": [
+        "promo_flag",
+        "discount_pct"
+      ],
+      "method": null,
+      "accounting_layer": null,
+      "lost_units": null,
+      "lost_revenue": null,
+      "lost_margin": null,
+      "flagged_days": null,
+      "series_with_stockouts": null,
+      "low_confidence_revenue_share": null,
+      "suggested_actions": [],
+      "status": "not_assessed",
+      "reason_code": "no_validated_method",
+      "reason": "No validated method yet: in simulation the current baseline cannot reliably separate this cause from demand noise and from stockouts."
+    },
+    {
+      "mechanism_id": "assortment",
+      "name": "Assortment changes",
+      "description": "Revenue lost through delisting, late listing or range gaps.",
+      "requires": [
+        "in_assortment"
+      ],
+      "method": null,
+      "accounting_layer": null,
+      "lost_units": null,
+      "lost_revenue": null,
+      "lost_margin": null,
+      "flagged_days": null,
+      "series_with_stockouts": null,
+      "low_confidence_revenue_share": null,
+      "suggested_actions": [],
+      "status": "not_assessed",
+      "reason_code": "no_validated_method",
+      "reason": "No validated method yet: in simulation the current baseline cannot reliably separate this cause from demand noise and from stockouts."
+    },
+    {
+      "mechanism_id": "supply",
+      "name": "Receiving and supply failures",
+      "description": "Revenue lost through late, short or missed deliveries.",
+      "requires": [
+        "units_received"
+      ],
+      "method": null,
+      "accounting_layer": null,
+      "lost_units": null,
+      "lost_revenue": null,
+      "lost_margin": null,
+      "flagged_days": null,
+      "series_with_stockouts": null,
+      "low_confidence_revenue_share": null,
+      "suggested_actions": [],
+      "status": "not_assessed",
+      "reason_code": "no_validated_method",
+      "reason": "No validated method yet: in simulation the current baseline cannot reliably separate this cause from demand noise and from stockouts."
+    },
+    {
+      "mechanism_id": "demand_shift",
+      "name": "General demand shift",
+      "description": "Underlying change in demand (trend, local events, competitors).",
+      "requires": [
+        "units_sold"
+      ],
+      "method": null,
+      "accounting_layer": null,
+      "lost_units": null,
+      "lost_revenue": null,
+      "lost_margin": null,
+      "flagged_days": null,
+      "series_with_stockouts": null,
+      "low_confidence_revenue_share": null,
+      "suggested_actions": [],
+      "status": "not_assessed",
+      "reason_code": "no_validated_method",
+      "reason": "No validated method yet: in simulation the current baseline cannot reliably separate this cause from demand noise and from stockouts."
+    }
+  ],
+  "caveats": [
+    "Synthetic data: figures are not real-world revenue impact.",
+    "Lost revenue is an estimate of demand that went unserved because stock ran out; it is not a measured quantity.",
+    "Mechanisms marked not_assessed were not measured; that does not mean they cost nothing.",
+    "Lost revenue is not the same as recoverable revenue: some customers buy later or elsewhere, and Atlas does not estimate recoverability yet."
+  ]
+}

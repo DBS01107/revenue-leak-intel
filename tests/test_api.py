@@ -5,7 +5,7 @@ import tempfile
 import numpy as np
 import pytest
 
-from atlas.api import Dataset, DatasetStore, handle_request
+from atlas.api import API_VERSION, Dataset, DatasetStore, handle_request
 from atlas.api.contract_check import check, load_spec, response_schema
 from atlas.api.uncertainty import MODEL_ERROR_REL, SD_INFLATION, Z90, make_estimate
 from atlas.simulator import SimConfig, simulate
@@ -47,6 +47,7 @@ def _valid(path_in_spec: str, body: dict) -> list[str]:
         ("/v1/datasets", "/v1/datasets"),
         (f"{BASE}/quality", "/v1/datasets/{dataset_id}/quality"),
         (f"{BASE}/summary", "/v1/datasets/{dataset_id}/summary"),
+        (f"{BASE}/leakage", "/v1/datasets/{dataset_id}/leakage"),
         (f"{BASE}/timeseries", "/v1/datasets/{dataset_id}/timeseries"),
         (f"{BASE}/opportunities", "/v1/datasets/{dataset_id}/opportunities"),
     ],
@@ -372,3 +373,102 @@ def test_suggest_endpoint() -> None:
     assert out["suggested_mapping"]["units_sold"] == "Qty"
     assert out["missing_required"] == []
     assert out["unmatched_columns"] == ["Remarks"]
+
+
+# ------------------------------------------------------------------ leakage by mechanism (0.2)
+def test_api_version_matches_the_spec() -> None:
+    assert SPEC["info"]["version"] == API_VERSION
+
+
+def test_every_example_response_conforms_to_the_spec() -> None:
+    fixtures = pathlib.Path(__file__).resolve().parents[1] / "api" / "fixtures"
+    paths = {
+        "health": "/v1/health",
+        "methods": "/v1/methods",
+        "datasets": "/v1/datasets",
+        "quality": "/v1/datasets/{dataset_id}/quality",
+        "summary": "/v1/datasets/{dataset_id}/summary",
+        "leakage": "/v1/datasets/{dataset_id}/leakage",
+        "timeseries_week": "/v1/datasets/{dataset_id}/timeseries",
+        "opportunities_top20": "/v1/datasets/{dataset_id}/opportunities",
+        "opportunity_detail": "/v1/datasets/{dataset_id}/opportunities/{store_id}/{sku_id}",
+    }
+    for name, spec_path in paths.items():
+        body = json.loads((fixtures / f"{name}.json").read_text(encoding="utf-8"))
+        assert _valid(spec_path, body) == [], name
+
+
+def test_stockout_responses_name_their_mechanism() -> None:
+    store_id, sku_id = _first_series()
+    for path in ("summary", "timeseries", "opportunities", f"opportunities/{store_id}/{sku_id}"):
+        status, body = _get(f"{BASE}/{path}")
+        assert status == 200 and body["mechanism"] == "stockout", path
+
+
+def test_leakage_lists_stockout_as_quantified_and_the_rest_as_not_assessed() -> None:
+    status, body = _get(f"{BASE}/leakage")
+    assert status == 200
+    by_id = {m["mechanism_id"]: m for m in body["mechanisms"]}
+    assert next(iter(by_id)) == "stockout"
+    stock = by_id["stockout"]
+    assert stock["status"] == "quantified" and stock["accounting_layer"] == "estimated_shortfall"
+    assert stock["reason_code"] is None and stock["suggested_actions"]
+    for mech_id, m in by_id.items():
+        if mech_id == "stockout":
+            continue
+        assert m["status"] == "not_assessed", mech_id
+        assert m["reason_code"] in ("data_tier_insufficient", "no_validated_method")
+        assert m["reason"] and m["suggested_actions"] == []
+        # not measured is null, never zero
+        for field in ("lost_units", "lost_revenue", "lost_margin", "flagged_days", "method"):
+            assert m[field] is None, (mech_id, field)
+    assert any("does not mean" in c for c in body["caveats"])
+
+
+def test_leakage_stockout_figures_equal_the_summary() -> None:
+    _, leak = _get(f"{BASE}/leakage")
+    _, summ = _get(f"{BASE}/summary")
+    stock = leak["mechanisms"][0]
+    for field in ("lost_units", "lost_revenue", "lost_margin", "flagged_days",
+                  "series_with_stockouts", "low_confidence_revenue_share"):
+        assert stock[field] == summ[field], field
+    assert leak["observed_revenue"] == summ["observed_revenue"]
+    assert leak["period"] == summ["period"]
+
+
+def test_leakage_marks_supply_as_tier_limited_when_data_is_tier2() -> None:
+    cfg = SimConfig(seed=12, n_stores=2, n_skus=6, n_days=60)
+    obs = simulate(cfg).observations.drop(columns=["units_received", "unit_cost"])
+    store = DatasetStore()
+    store.add(Dataset("t2", "t2", True, 2, obs))
+    _, body = handle_request(store, "GET", "/v1/datasets/t2/leakage", {})
+    by_id = {m["mechanism_id"]: m for m in body["mechanisms"]}
+    assert by_id["supply"]["reason_code"] == "data_tier_insufficient"
+    assert "tier 3" in by_id["supply"]["reason"]
+    assert by_id["stockout"]["status"] == "quantified"
+    assert by_id["stockout"]["lost_margin"] is None  # no unit_cost
+
+
+def test_leakage_works_for_tier1_where_summary_cannot() -> None:
+    store = DatasetStore()
+    tier1 = simulate(UP_CFG).observations.drop(
+        columns=["on_hand_end_of_day", "in_stock_fraction", "units_received", "unit_cost"]
+    )
+    store.add(Dataset("t1", "t1", False, 1, tier1))
+    status, body = handle_request(store, "GET", "/v1/datasets/t1/leakage", {})
+    assert status == 200 and _valid("/v1/datasets/{dataset_id}/leakage", body) == []
+    stock = body["mechanisms"][0]
+    assert stock["status"] == "not_assessed" and stock["reason_code"] == "data_tier_insufficient"
+    assert stock["lost_revenue"] is None
+    assert all(m["status"] == "not_assessed" for m in body["mechanisms"])
+    by_id = {m["mechanism_id"]: m for m in body["mechanisms"]}
+    assert by_id["promo_price"]["reason_code"] == "no_validated_method"  # tier 1 has the data
+    assert by_id["supply"]["reason_code"] == "data_tier_insufficient"
+    assert not any("Synthetic" in c for c in body["caveats"])  # real (uploaded-style) dataset
+    bad, err = handle_request(store, "GET", "/v1/datasets/t1/leakage", {"method": ["magic"]})
+    assert bad == 400 and err["error"]["code"] == "unknown_method"  # validated even without estimates
+
+
+def test_leakage_rejects_an_unknown_method() -> None:
+    status, body = _get(f"{BASE}/leakage", method="magic")
+    assert status == 400 and body["error"]["code"] == "unknown_method"

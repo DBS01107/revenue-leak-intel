@@ -218,6 +218,58 @@ Limits: one episode length (14 days), one episode per unit, shocks independent a
 family, one inventory policy. Real causes can be longer and deeper than this, and also correlated across
 units, which would break the peer median. Everything is simulation.
 
+## 9. A baseline the event cannot contaminate, and a better alert statistic (M11)
+
+Simulation only. This was a time-boxed experiment with a bar set in advance: with a peer-based baseline,
+flag at least 70% of shocked store-periods at a 30% store-wide dip, with under 2% false alarms; if not,
+stop and write it up. Reproduce (store scope, 20 worlds, then SKU scope, 10 worlds; results in
+`results/leakage_peer.csv`):
+`python -m atlas.evaluation.leakage_scope --config configs/baseline.yaml --seeds 20 --scopes store --baselines local,peer --half-windows 28 --out results/my_peer_store.csv`
+`python -m atlas.evaluation.leakage_scope --config configs/baseline.yaml --seeds 10 --scopes sku --baselines local,peer --half-windows 28 --out results/my_peer_sku.csv`
+
+Two changes were tried together:
+
+- **Peer baseline** (`atlas.leakage.peer`): expected demand = store level x a SKU-by-day calendar learned
+  from the same SKU in other stores, with the focal series left out, x a promo lift. Stockout days get
+  no weight.
+- **Combined z** (`atlas.leakage.alerts`): each series' period score (unexplained over noise sd) is summed
+  across the store's series (Stouffer, so every SKU counts equally rather than the highest-revenue SKUs
+  dominating), then compared with the other stores in the same period. Alert above 3 robust sds.
+
+Store-wide dip, 14 days, 12 stores x 40 SKUs, 20 worlds (89 shocked store-periods per cell):
+
+| | dip 10%, local | dip 10%, peer | dip 30%, local | dip 30%, peer |
+|---|---|---|---|---|
+| True lost revenue in shocked periods | 4.7% | 4.6% | 14.9% | 14.1% |
+| Shocked periods flagged, combined z | 4.1% | 7.8% | 41.7% | **69.3%** |
+| Clean periods flagged, combined z | 0.4% | 0.5% | 0.5% | 0.4% |
+| Shocked periods flagged, old revenue-weighted score (section 8) | 6.4% | 1.8% | 24.0% | 41.6% |
+| True amount recovered, peer-relative revenue | 27% | 71% | 38% | 90% |
+
+SKU-wide dip, 10 worlds: combined-z detection is 0% at 10% and 7.2% (local) or 1.0% (peer) at 30%.
+
+What this says, plainly:
+
+- **Result against the bar: not met.** 69.3% against 70%, with false alarms far under 2%. With 89 shocked
+  periods the standard error is about 5 points, so the result cannot be told apart from the bar either way.
+  An earlier 5-world run showed 79%; that was noise, which is why the bar was checked on 20 worlds.
+- **The statistic mattered as much as the baseline.** The same local baseline goes from 24% to 42% just by
+  combining per-series scores instead of summing revenue. The peer baseline adds about 28 points on top.
+- **Amounts improve a lot.** The peer baseline recovers 71-90% of the true lost amount (local: 27-38%),
+  but this uses the revenue-weighted figure and is still low-biased.
+- **A 10% dip is still invisible** (under 8% flagged).
+- **The peer baseline is not fully clean.** In two test worlds its expectation on dip days was 93-96% as
+  accurate (against the true normal rate) as on other days, versus 84-85% for the local window. The likely reason is that a store's own level is estimated
+  over all days, dip days included. A robust level estimate is a specific, cheap idea we have not tried.
+- **Blind spots by construction.** A SKU-wide or chain-wide event moves the peers too, so a peer baseline
+  cannot see it (1% detection in the SKU-wide run).
+- **This test is friendly.** The simulator has exactly the multiplicative store x SKU-day structure the
+  peer baseline assumes. Real chains have store-specific local seasonality and events, so a pass here
+  would have been necessary evidence, not sufficient.
+
+Next: nothing to tune without a decision (D26). Parked, in order: robust level estimate; a prior-year
+baseline (needs more than 365 days of history, which the simulator does not yet produce); real data.
+
 ## Not yet known
 
 Real-world behaviour of any of this; slow-mover handling; the arrival profile in real stores;

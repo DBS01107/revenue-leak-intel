@@ -84,3 +84,9 @@ def test_server_serves_ui_and_api_with_security_headers() -> None:
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_app_shell_describes_the_product_as_leakage_intelligence() -> None:
+    index = (pathlib.Path(__file__).resolve().parents[1] / "web" / "index.html").read_text(encoding="utf-8")
+    assert "revenue leakage intelligence" in index
+    assert "stockout revenue intelligence" not in index

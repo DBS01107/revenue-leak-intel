@@ -1,5 +1,6 @@
 {
   "dataset_id": "demo-baseline",
+  "mechanism": "stockout",
   "method": {
     "method_id": "covariate_cond",
     "version": "1"
