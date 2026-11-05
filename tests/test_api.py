@@ -472,3 +472,99 @@ def test_leakage_works_for_tier1_where_summary_cannot() -> None:
 def test_leakage_rejects_an_unknown_method() -> None:
     status, body = _get(f"{BASE}/leakage", method="magic")
     assert status == 400 and body["error"]["code"] == "unknown_method"
+
+
+# ------------------------------------------------- synthetic flag, number formats, transactions
+def test_upload_can_be_labelled_synthetic_and_the_label_survives_a_restart() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        first = DatasetStore(pathlib.Path(tmp))
+        status, out = _post(first, _csv(), name="sim file", tier="3", synthetic="true")
+        assert status == 201 and out["dataset"]["is_synthetic"] is True
+        ds_id = out["dataset"]["dataset_id"]
+        _, summ = handle_request(first, "GET", f"/v1/datasets/{ds_id}/summary", {})
+        assert summ["is_synthetic"] is True and any("Synthetic" in c for c in summ["caveats"])
+        _, leak = handle_request(first, "GET", f"/v1/datasets/{ds_id}/leakage", {})
+        assert leak["is_synthetic"] is True and any("Synthetic" in c for c in leak["caveats"])
+
+        second = DatasetStore(pathlib.Path(tmp))
+        assert second.load_persisted() == 1
+        _, after = handle_request(second, "GET", f"/v1/datasets/{ds_id}/summary", {})
+        assert after["is_synthetic"] is True
+
+
+def test_upload_is_real_by_default_and_a_bad_synthetic_value_is_a_400() -> None:
+    status, out = _post(DatasetStore(), _csv(), name="real", tier="3")
+    assert status == 201 and out["dataset"]["is_synthetic"] is False
+    status, body = _post(DatasetStore(), _csv(), name="x", tier="3", synthetic="maybe")
+    assert status == 400 and body["error"]["code"] == "bad_parameter"
+
+
+def _transaction_csv(
+    revenue: tuple[str, str, str] = ("10.00", "20.00", "10.00"), sep: str = ",", bom: bool = False
+) -> bytes:
+    rows = [sep.join(["Store", "Item", "When", "Qty", "Amount"])]
+    for sku in ("K1", "K2"):
+        for day in range(1, 6):
+            for hour, qty, amount in zip(("09", "12", "18"), (1, 2, 1), revenue, strict=True):
+                rows.append(sep.join(["S1", sku, f"2025-03-{day:02d} {hour}:15:00", str(qty), amount]))
+    text = "\n".join(rows) + "\n"
+    return (("\ufeff" if bom else "") + text).encode("utf-8")
+
+
+TX_COLUMNS = {
+    "store_id": "Store", "sku_id": "Item", "date": "When", "units_sold": "Qty", "net_revenue": "Amount",
+}  # fmt: skip
+
+
+def _tx_post(spec: dict, body: bytes, **q: str) -> tuple[int, dict]:
+    query = {"name": ["Tx"], "tier": ["1"], "mapping": [json.dumps(spec)], **{k: [v] for k, v in q.items()}}
+    return handle_request(DatasetStore(), "POST", "/v1/datasets", query, body)
+
+
+def test_transaction_export_needs_aggregate_and_then_imports() -> None:
+    spec = {"columns": TX_COLUMNS}
+    status, plain = _tx_post(spec, _transaction_csv(), dry_run="true")
+    assert status == 200 and plain["can_import"] is False
+    assert any("sum_by_day" in h for h in plain["mapping_report"]["hints"])
+    assert check(plain, response_schema(SPEC, "/v1/datasets", "200", "post"), SPEC) == []
+
+    status, agg = _tx_post({**spec, "aggregate": "sum_by_day"}, _transaction_csv(), dry_run="true")
+    assert status == 200 and agg["can_import"] is True
+    assert agg["mapping_report"]["aggregated_lines"] == 30
+    assert any(a["code"] == "transactions_aggregated" for a in agg["mapping_report"]["assumptions"])
+    assert check(agg, response_schema(SPEC, "/v1/datasets", "200", "post"), SPEC) == []
+    assert _tx_post({**spec, "aggregate": "sum_by_day"}, _transaction_csv())[0] == 201
+
+
+def test_decimal_comma_upload_is_read_correctly_and_reported() -> None:
+    spec = {"columns": TX_COLUMNS, "aggregate": "sum_by_day"}
+    csv = _transaction_csv(("10,00", "20,50", "10,00"), sep=";", bom=True)  # a typical Excel export
+    status, out = _tx_post(spec, csv)
+    assert status == 201
+    report = out["mapping_report"]
+    assert report["number_format"] == "eu"
+    assert any(a["code"] == "decimal_comma_detected" for a in report["assumptions"])
+    assert check(out, response_schema(SPEC, "/v1/datasets", "201", "post"), SPEC) == []
+    assert out["dataset"]["n_rows"] == 2 * 5  # a BOM must not break the first header name
+
+
+def test_unreadable_numbers_are_a_400_not_a_silent_guess() -> None:
+    spec = {"columns": TX_COLUMNS, "aggregate": "sum_by_day"}
+    ambiguous = _transaction_csv(("1,234", "2,500", "1,100"), sep=";")  # thousands or decimals?
+    status, body = _tx_post(spec, ambiguous)
+    assert status == 400 and body["error"]["code"] == "bad_mapping"
+    assert "number_format" in body["error"]["message"]
+    declared = {**spec, "number_format": "us"}
+    assert _tx_post(declared, ambiguous)[0] == 201  # declared by a human: read as thousands
+    assert _tx_post({**spec, "number_format": "eu"}, ambiguous)[0] == 201  # or as decimals
+
+
+def test_a_tied_delimiter_is_refused_and_suggest_handles_semicolons() -> None:
+    tied = b"Store;Item,When\nS1;K1,2025-03-01\n"
+    status, body = handle_request(DatasetStore(), "POST", "/v1/imports/suggest", {"tier": ["1"]}, tied)
+    assert status == 400 and body["error"]["code"] == "unreadable_csv"
+    semicolon = _transaction_csv(("10,00", "20,50", "10,00"), sep=";", bom=True)
+    status, out = handle_request(DatasetStore(), "POST", "/v1/imports/suggest", {"tier": ["1"]}, semicolon)
+    assert status == 200 and out["columns"] == ["Store", "Item", "When", "Qty", "Amount"]
+    assert out["number_format"] is None  # "Amount" is not a known header: nothing mapped to inspect
+    assert check(out, response_schema(SPEC, "/v1/imports/suggest", "200", "post"), SPEC) == []

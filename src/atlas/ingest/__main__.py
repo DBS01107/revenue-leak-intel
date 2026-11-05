@@ -17,27 +17,41 @@ import pandas as pd
 
 from atlas.contract import validate_observations
 from atlas.estimators import to_panel
-from atlas.ingest.mapping import MappingError, apply_mapping, suggest_mapping
+from atlas.ingest.mapping import MappingError, apply_mapping, sniff_delimiter, suggest_mapping
 
 
-def _read_text_csv(path: Path) -> pd.DataFrame:
-    return pd.read_csv(path, dtype=str, keep_default_na=False)
+def _read_text_csv(path: Path, nrows: int | None = None) -> pd.DataFrame:
+    """Read an export as text: delimiter sniffed from the header, byte-order mark tolerated."""
+    with path.open(encoding="utf-8-sig", errors="replace") as handle:
+        delimiter = sniff_delimiter(handle.readline())
+    return pd.read_csv(
+        path, dtype=str, keep_default_na=False, sep=delimiter, encoding="utf-8-sig", nrows=nrows
+    )
 
 
 def _cmd_suggest(args: argparse.Namespace) -> int:
-    raw = pd.read_csv(args.csv, dtype=str, nrows=200_000, keep_default_na=False)
+    try:
+        raw = _read_text_csv(args.csv, nrows=200_000)
+    except MappingError as err:
+        print(f"MAPPING PROBLEM: {err}")
+        return 2
     result = suggest_mapping(list(raw.columns), args.tier, sample=raw)
     print(json.dumps(result, indent=2))
     if args.write is not None:
         skeleton = {
             "columns": result["suggested_mapping"],
             "date_format": result["date_format"],
+            "number_format": result["number_format"],
             "fill_missing_days": "reject",
         }
         args.write.write_text(json.dumps(skeleton, indent=2) + "\n", encoding="utf-8")
         print(f"\nwrote {args.write}: check the columns before running 'check'")
         if result["date_format"] is None:
             print(f"DATE FORMAT: {result['date_format_note']}")
+        if result["number_format"] is None and result["number_format_note"].startswith(
+            ("ambiguous", "mixed")
+        ):
+            print(f"NUMBER FORMAT: {result['number_format_note']}")
     return 0
 
 
@@ -62,6 +76,8 @@ def _cmd_check(args: argparse.Namespace) -> int:
     print("assumptions:" + ("" if report["assumptions"] else " none"))
     for item in report["assumptions"]:
         print(f"  - [{item['code']}] {item['message']}")
+    for hint in report["hints"]:
+        print(f"hint: {hint}")
     print("data quality: " + ("OK" if quality.ok else "NOT OK"))
     for issue in quality.errors:
         print(f"  ERROR   [{issue.code}] {issue.message} (count {issue.count})")

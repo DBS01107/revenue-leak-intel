@@ -21,7 +21,7 @@ Have a faculty mentor or the college check any data-sharing terms before files a
 
 - Best: 12+ months of daily history (we need to see a full yearly cycle); minimum useful: about 6 months.
 - 3 or more stores, and at least 50 SKUs per store, general retail (not perishables, for now).
-- One flat CSV is fine; Excel exports work if saved as CSV. We map column names, so the retailer need not rename anything.
+- One flat CSV is fine; Excel exports work if saved as CSV (semicolon-separated files with decimal commas are fine; we detect the format and ask if it is unclear). We map column names, so the retailer need not rename anything. If only a transaction (sales line) export is easy, that works for tier 1: we sum the lines into days.
 
 ## 3. Questions to ask (the answers change how we read the data)
 

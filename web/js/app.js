@@ -115,7 +115,7 @@ export async function main(env) {
     );
   }
 
-  async function upload({ name, tier, file }) {
+  async function upload({ name, tier, file, synthetic }) {
     if (!name || !file) {
       state.uploadResult = { kind: "error", message: "Enter a name and choose a CSV file." };
       render();
@@ -125,7 +125,7 @@ export async function main(env) {
     state.uploadResult = null;
     render();
     try {
-      const out = await api.upload(name, tier, file);
+      const out = await api.upload(name, tier, file, synthetic);
       state.datasetId = out.dataset.dataset_id;
       state.uploadResult = { kind: "ok", message: `Uploaded "${out.dataset.name}": ${formatRows(out.dataset.n_rows)} rows.` };
       await loadDatasets();

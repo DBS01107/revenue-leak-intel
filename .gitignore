@@ -7,3 +7,5 @@ __pycache__/
 data/
 .env
 data/
+workflow_narrative.txt
+

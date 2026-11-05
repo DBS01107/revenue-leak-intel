@@ -30,9 +30,9 @@ from atlas.api.mechanisms import (
 from atlas.api.uncertainty import make_estimate
 from atlas.contract import ValidationReport, validate_observations
 from atlas.estimators import estimate_lost_sales, to_panel
-from atlas.ingest import MappingError, apply_mapping, suggest_mapping
+from atlas.ingest import MappingError, apply_mapping, sniff_delimiter, suggest_mapping
 
-API_VERSION = "0.2.0"
+API_VERSION = "0.3.0"
 DEFAULT_METHOD = "covariate_cond"
 
 METHOD_INFO: dict[str, dict] = {
@@ -300,7 +300,14 @@ def _read_upload(body: bytes | None, text: bool) -> pd.DataFrame:
         raise ApiError(413, "too_large", f"uploads are limited to {MAX_UPLOAD_BYTES} bytes")
     try:
         if text:
-            return pd.read_csv(io.BytesIO(body), dtype=str, keep_default_na=False)
+            header = body.split(b"\n", 1)[0].decode("utf-8-sig", errors="replace")
+            return pd.read_csv(
+                io.BytesIO(body),
+                dtype=str,
+                keep_default_na=False,
+                sep=sniff_delimiter(header),
+                encoding="utf-8-sig",  # Excel exports start with a byte-order mark
+            )
         return pd.read_csv(io.BytesIO(body), parse_dates=["date"])
     except (ValueError, KeyError, pd.errors.ParserError) as err:
         raise ApiError(400, "unreadable_csv", f"could not read CSV: {err}") from None
@@ -317,7 +324,9 @@ def upload_dataset(store: DatasetStore, q: dict, body: bytes | None) -> tuple[in
     """POST /v1/datasets: CSV body; ?name= and ?tier= required.
 
     Optional ?mapping=<JSON> maps a partner export onto the contract; ?dry_run=true reports
-    what would happen (mapping report + data quality) without storing anything.
+    what would happen (mapping report + data quality) without storing anything. Uploads are
+    treated as real data unless ?synthetic=true says the file is simulated (D8): that turns on
+    the synthetic notice everywhere the numbers appear.
     """
     name = _param(q, "name", "").strip()
     if not name:
@@ -326,6 +335,7 @@ def upload_dataset(store: DatasetStore, q: dict, body: bytes | None) -> tuple[in
     if tier == 0:
         raise ApiError(400, "bad_parameter", "tier is required (1, 2 or 3)")
     dry_run = _param(q, "dry_run", "false", allowed=("true", "false")) == "true"
+    synthetic = _param(q, "synthetic", "false", allowed=("true", "false")) == "true"
     mapping_json = q.get("mapping", [None])[0]
 
     mapping_report = None
@@ -344,7 +354,7 @@ def upload_dataset(store: DatasetStore, q: dict, body: bytes | None) -> tuple[in
 
     digest = hashlib.sha256(body or b"").hexdigest()[:8]
     slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:40] or "dataset"
-    ds = Dataset(f"{slug}-{digest}", name, False, tier, obs, uploaded=True)
+    ds = Dataset(f"{slug}-{digest}", name, synthetic, tier, obs, uploaded=True)
     if not dry_run and ds.dataset_id in {d.dataset_id for d in store.all()}:
         raise ApiError(409, "dataset_exists", f"dataset {ds.dataset_id!r} already exists")
 

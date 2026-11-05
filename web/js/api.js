@@ -58,10 +58,10 @@ export function createApi(fetchFn, base = "") {
       request(`/v1/datasets/${seg(id)}/opportunities/${seg(store)}/${seg(sku)}`, {
         query: { method },
       }),
-    upload: (name, tier, blob) =>
+    upload: (name, tier, blob, synthetic = false) =>
       request("/v1/datasets", {
         method: "POST",
-        query: { name, tier },
+        query: { name, tier, synthetic: synthetic ? "true" : null },
         body: blob,
         contentType: "text/csv",
       }),

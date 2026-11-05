@@ -327,6 +327,7 @@ export function createViews({ h, s }) {
       [["1", "Tier 1: sales only"], ["2", "Tier 2: + end-of-day stock"], ["3", "Tier 3: + deliveries and unit cost"]].map(([v, l]) => h("option", { value: v, selected: v === "2" }, l)),
     );
     const file = h("input", { id: "up-file", type: "file", accept: ".csv,text/csv", required: true, "aria-label": "CSV file" });
+    const synthetic = h("input", { id: "up-synthetic", type: "checkbox", "aria-label": "This file is simulated data" });
     const rows = datasets.map((d) =>
       h(
         "tr",
@@ -361,12 +362,14 @@ export function createViews({ h, s }) {
             class: "stack",
             onSubmit: (e) => {
               e.preventDefault();
-              onUpload({ name: name.value.trim(), tier: tier.value, file: file.files && file.files[0] });
+              onUpload({ name: name.value.trim(), tier: tier.value, file: file.files && file.files[0], synthetic: synthetic.checked === true });
             },
           },
           h("label", null, "Name ", name),
           h("label", null, "Tier ", tier),
           h("label", null, "File ", file),
+          h("label", null, synthetic, " This file is simulated (synthetic) data"),
+          h("p", { class: "muted small" }, "Leave this unticked for real retailer data. Ticking it labels every figure from the file as simulated."),
           h("button", { type: "submit", disabled: busy }, busy ? "Uploading…" : "Upload"),
         ),
         uploadResultBlock(uploadResult),

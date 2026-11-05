@@ -74,8 +74,115 @@ def detect_date_format(values: pd.Series) -> tuple[str | None, str]:
     return None, "dates are ambiguous (day/month vs month/day): set date_format explicitly"
 
 
+_EXP = r"([eE][-+]?\d+)?"
+_PLAIN_NUM = re.compile(rf"^-?\d+(\.\d+)?{_EXP}$")  # 1234  12.5
+_US_GROUPED = re.compile(rf"^-?\d{{1,3}}(,\d{{3}})+(\.\d+)?{_EXP}$")  # 1,234  1,234,567.50
+_EU_PLAIN = re.compile(rf"^-?\d+(,\d+)?{_EXP}$")  # 1234  12,5
+_EU_GROUPED = re.compile(rf"^-?\d{{1,3}}(\.\d{{3}})+(,\d+)?{_EXP}$")  # 1.234  1.234.567,50
+_ONE_COMMA_GROUP = re.compile(r"^-?\d{1,3},\d{3}$")  # 1,234: thousands, or a decimal comma
+_ONE_DOT_GROUP = re.compile(r"^-?[1-9]\d{0,2}\.\d{3}$")  # 1.234: a decimal, or thousands
+
+
+def detect_number_format(values: pd.Series) -> tuple[str | None, str]:
+    """("us" | "eu" | None, note) for one column of text numbers.
+
+    "us" = decimal point, comma thousands; "eu" = decimal comma, dot thousands. None with a note
+    starting "ambiguous" or "mixed" means the column cannot be read safely; None with "plain"
+    means there is nothing to interpret. Never guesses: 12,50 is a decimal comma (thousands
+    groups have exactly three digits), but 1,234 alone could be either.
+    """
+    text = values.astype("string").str.strip().dropna()
+    text = text[text != ""]
+    if text.empty:
+        return None, "no numbers to inspect"
+    us = eu = amb_comma = amb_dot = False
+    for v in text.unique():
+        if _ONE_COMMA_GROUP.match(v):
+            amb_comma = True
+        elif _ONE_DOT_GROUP.match(v):
+            amb_dot = True
+        elif _US_GROUPED.match(v) or (_PLAIN_NUM.match(v) and "." in v):
+            us = True
+        elif (_EU_PLAIN.match(v) and "," in v) or _EU_GROUPED.match(v):
+            eu = True
+    if us and eu:
+        return None, "mixed: some values use a decimal comma and some a decimal point"
+    if eu:
+        return "eu", "decimal comma and dot thousands (for example 1.234,50)"
+    if us:
+        return "us", "decimal point (comma thousands)"
+    if amb_comma or amb_dot:
+        example = "1,234" if amb_comma else "1.234"
+        return None, (
+            f"ambiguous: values such as {example} could be thousands or a decimal; "
+            "set number_format to 'us' or 'eu'"
+        )
+    return None, "plain numbers: nothing to interpret"
+
+
+def resolve_number_format(columns: dict[str, pd.Series]) -> tuple[str | None, str]:
+    """One number convention for a whole file. Certain evidence in one column settles the rest.
+
+    A problem is reported as a note starting "mixed" or "ambiguous" (callers test the prefix).
+    """
+    found: dict[str, list[str]] = {"us": [], "eu": []}
+    unsafe: list[tuple[str, str]] = []
+    for name, col in columns.items():
+        fmt, note = detect_number_format(col)
+        if fmt is not None:
+            found[fmt].append(name)
+        elif note.startswith(("ambiguous", "mixed")):
+            unsafe.append((name, note))
+    if found["us"] and found["eu"]:
+        return None, f"mixed: {found['us']} use decimal points but {found['eu']} use decimal commas"
+    if found["eu"]:
+        return "eu", f"decimal comma in {found['eu']}"
+    if found["us"]:
+        return "us", f"decimal point in {found['us']}"
+    if unsafe:
+        kind = "mixed" if any(n.startswith("mixed") for _, n in unsafe) else "ambiguous"
+        details = "; ".join(f"{name}: {note.split(': ', 1)[1]}" for name, note in unsafe)
+        return None, f"{kind}: {details}"
+    return None, "plain numbers: nothing to interpret"
+
+
+def _parse_numbers(col: pd.Series, fmt: str) -> pd.Series:
+    """Strict parse: a value that does not fit the format becomes NaN (counted as unparseable)."""
+    text = col.astype("string").str.strip()
+    if fmt == "eu":
+        ok = text.str.match(_EU_PLAIN) | text.str.match(_EU_GROUPED)
+        cleaned = text.str.replace(".", "", regex=False).str.replace(",", ".", regex=False)
+    else:
+        ok = text.str.match(_PLAIN_NUM) | text.str.match(_US_GROUPED)
+        cleaned = text.str.replace(",", "", regex=False)
+    return pd.to_numeric(cleaned.where(ok.fillna(False)), errors="coerce")
+
+
 class MappingError(ValueError):
     """The mapping spec itself is invalid (unknown field, missing source column, ...)."""
+
+
+_DELIMITERS = (",", ";", "\t", "|")
+
+
+def sniff_delimiter(header_line: str) -> str:
+    """The field delimiter of a text export, read from its header line; refuses a tie.
+
+    European spreadsheets export semicolon-separated files (the comma is the decimal mark).
+    The delimiter that occurs most in the header wins; a header with none is a comma file with
+    one column (it will fail the mapping with a clear message); a tie is refused, not guessed.
+    """
+    counts = {d: header_line.count(d) for d in _DELIMITERS}
+    best = max(counts.values())
+    if best == 0:
+        return ","
+    leaders = [d for d, n in counts.items() if n == best]
+    if len(leaders) > 1:
+        raise MappingError(
+            f"cannot tell the delimiter of the header ({[repr(d) for d in leaders]} tie); "
+            "re-export the file with one consistent delimiter"
+        )
+    return leaders[0]
 
 
 def _norm(name: str) -> str:
@@ -109,9 +216,16 @@ def suggest_mapping(
         "unmatched_columns": [c for c in columns if c not in used],
         "date_format": None,
         "date_format_note": "date column not identified",
+        "number_format": None,
+        "number_format_note": "no sample to inspect",
     }
     if sample is not None and "date" in suggested:
         out["date_format"], out["date_format_note"] = detect_date_format(sample[suggested["date"]])
+    if sample is not None:
+        numeric = {
+            f: sample[src] for f, src in suggested.items() if f in (*_INT_FIELDS, *_FLOAT_FIELDS)
+        }
+        out["number_format"], out["number_format_note"] = resolve_number_format(numeric)
     return out
 
 
@@ -151,6 +265,23 @@ def _validate_spec(spec: dict, raw_columns: list[str], tier: int) -> dict[str, s
     fill = spec.get("fill_missing_days", "reject")
     if fill not in ("reject", "zero_sales"):
         raise MappingError("fill_missing_days must be 'reject' or 'zero_sales'")
+    if spec.get("number_format") not in (None, "us", "eu"):
+        raise MappingError("number_format must be 'us' (1,234.50) or 'eu' (1.234,50)")
+    aggregate = spec.get("aggregate")
+    if aggregate not in (None, "sum_by_day"):
+        raise MappingError("aggregate must be 'sum_by_day' when set")
+    if aggregate == "sum_by_day":
+        if tier != 1:
+            raise MappingError(
+                "aggregate 'sum_by_day' is for transaction exports (tier 1): stock levels are "
+                "daily snapshots and cannot be summed; join them to daily sales first"
+            )
+        extra = sorted(set(mapping) - set(_ALWAYS_MAPPED))
+        if extra:
+            raise MappingError(
+                f"aggregate 'sum_by_day' supports only {list(_ALWAYS_MAPPED)}; remove {extra} "
+                "from the mapping (price, discount and promo cannot be summed safely)"
+            )
     return mapping
 
 
@@ -171,6 +302,7 @@ def apply_mapping(raw: pd.DataFrame, spec: dict, tier: int) -> tuple[pd.DataFram
         "rows_in": len(raw),
         "rows_dropped": {},
         "filled_days": 0,
+        "hints": [],
         "unmapped_source_columns": [c for c in raw.columns if c not in mapping.values()],
     }
     df = raw[list(mapping.values())].rename(columns={v: k for k, v in mapping.items()}).copy()
@@ -187,10 +319,23 @@ def apply_mapping(raw: pd.DataFrame, spec: dict, tier: int) -> tuple[pd.DataFram
             )
     df["date"] = pd.to_datetime(df["date"], format=date_format, errors="coerce")
     df["date"] = df["date"].dt.normalize()
-    for name in (*_INT_FIELDS, *_FLOAT_FIELDS):
-        if name in df.columns:
-            text = df[name].astype("string").str.replace(",", "", regex=False).str.strip()
-            df[name] = pd.to_numeric(text, errors="coerce")
+    numeric = [n for n in (*_INT_FIELDS, *_FLOAT_FIELDS) if n in df.columns]
+    number_format = spec.get("number_format")
+    if number_format is None:
+        number_format, note = resolve_number_format({n: df[n] for n in numeric})
+        if note.startswith(("ambiguous", "mixed")):
+            raise MappingError(f"cannot read the numbers safely ({note}); set number_format")
+        if number_format == "eu":
+            report["assumptions"].append(
+                {
+                    "code": "decimal_comma_detected",
+                    "message": f"Numbers use decimal commas and dot thousands ({note}); read as "
+                    "European format. Set number_format explicitly to silence this.",
+                }
+            )
+    report["number_format"] = number_format or "us"
+    for name in numeric:
+        df[name] = _parse_numbers(df[name], report["number_format"])
     for name in _BOOL_FIELDS:
         if name in df.columns:
             df[name] = _parse_bool(df[name])
@@ -205,6 +350,14 @@ def apply_mapping(raw: pd.DataFrame, spec: dict, tier: int) -> tuple[pd.DataFram
         report["rows_dropped"]["unparseable_or_non_integer"] = int(bad.sum())
         df = df[~bad]
 
+    if spec.get("aggregate") == "sum_by_day":
+        df = _aggregate_lines(df, report)
+    elif df.duplicated(["store_id", "sku_id", "date"]).any():
+        report["hints"].append(
+            "Rows repeat the same store, SKU and date. If each row is a transaction line, set "
+            '"aggregate": "sum_by_day" in the mapping (tier 1 only); otherwise the contract will '
+            "reject the duplicates."
+        )
     _add_derived(df, mapping, report)
     df = df.sort_values(["store_id", "sku_id", "date"], kind="stable").reset_index(drop=True)
     if spec.get("fill_missing_days", "reject") == "zero_sales":
@@ -221,6 +374,26 @@ def apply_mapping(raw: pd.DataFrame, spec: dict, tier: int) -> tuple[pd.DataFram
     out["sku_id"] = out["sku_id"].astype(str)
     report["rows_out"] = len(out)
     return out, report
+
+
+def _aggregate_lines(df: pd.DataFrame, report: dict) -> pd.DataFrame:
+    """Sum transaction lines into store-SKU-days. Returns (negative quantities) net off."""
+    lines = len(df)
+    returns = int((df["units_sold"] < 0).sum())
+    out = (
+        df.groupby(["store_id", "sku_id", "date"], sort=False)[["units_sold", "net_revenue"]]
+        .sum()
+        .reset_index()
+    )
+    report["aggregated_lines"] = lines
+    message = (
+        f"{lines} transaction lines were summed into {len(out)} store-SKU-days. A day with no "
+        "lines is missing, not zero (unless fill_missing_days is zero_sales)."
+    )
+    if returns:
+        message += f" {returns} lines with negative quantity (returns) were netted off."
+    report["assumptions"].append({"code": "transactions_aggregated", "message": message})
+    return out
 
 
 def _add_derived(df: pd.DataFrame, mapping: dict[str, str], report: dict) -> None:
@@ -297,4 +470,13 @@ def _fill_zero_sales(df: pd.DataFrame, report: dict) -> pd.DataFrame:
 
 
 
-__all__ = ["ALL_FIELDS", "MappingError", "apply_mapping", "detect_date_format", "suggest_mapping"]
+__all__ = [
+    "ALL_FIELDS",
+    "MappingError",
+    "apply_mapping",
+    "detect_date_format",
+    "detect_number_format",
+    "resolve_number_format",
+    "sniff_delimiter",
+    "suggest_mapping",
+]

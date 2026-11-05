@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Atlas API
-  version: 0.2.0
+  version: 0.3.0
   description: >
     Read-only API for revenue leakage intelligence (decision support only). Version 0.2 quantifies one
     mechanism, stockouts; GET /v1/datasets/{dataset_id}/leakage lists every mechanism with a status.
@@ -38,7 +38,8 @@ paths:
       description: >
         The body is a CSV with the data-contract columns for the declared tier (see /v1/datasets/{id}/quality
         after upload). Dates must form one contiguous daily range per store-SKU; v1 rejects gaps rather than guess.
-        Uploaded datasets are real (is_synthetic = false). Max 50 MB.
+        Uploaded datasets are treated as real data (is_synthetic = false) unless synthetic=true is passed for a
+        simulated file, which switches on the synthetic notice everywhere its numbers appear. Max 50 MB.
       operationId: uploadDataset
       parameters:
         - {name: name, in: query, required: true, schema: {type: string}}
@@ -48,8 +49,15 @@ paths:
           description: >
             URL-encoded JSON mapping a partner export onto the contract:
             {"columns": {"store_id": "Store Code", ...}, "date_format": "%d/%m/%Y",
-            "fill_missing_days": "reject" | "zero_sales"}. Omit if the CSV already uses contract column names.
+            "number_format": "us" | "eu", "aggregate": "sum_by_day",
+            "fill_missing_days": "reject" | "zero_sales"}. number_format is detected when omitted, and the
+            import is refused if it is ambiguous (1,234 alone). aggregate sums transaction lines into days
+            (tier 1 only). Omit the whole mapping if the CSV already uses contract column names.
           schema: {type: string}
+        - name: synthetic
+          in: query
+          description: Set to true when the file is simulated or synthetic, so the app labels it that way.
+          schema: {type: string, enum: ["true", "false"], default: "false"}
         - name: dry_run
           in: query
           description: Report what would happen (mapping report, quality, can_import) without storing anything.
@@ -279,8 +287,11 @@ components:
     MappingReport:
       type: object
       description: What the importer did. Every derived or assumed field is listed in assumptions.
-      required: [mapped, assumptions, rows_in, rows_out, rows_dropped, filled_days, unmapped_source_columns]
+      required: [mapped, assumptions, rows_in, rows_out, rows_dropped, filled_days, unmapped_source_columns, hints, number_format]
       properties:
+        hints: {type: array, items: {type: string}, description: "Suggestions for fixing the mapping; empty when none."}
+        number_format: {type: string, enum: [us, eu], description: "How numbers were read: us = 1,234.50; eu = 1.234,50."}
+        aggregated_lines: {type: integer, description: "Present when transaction lines were summed into days."}
         mapped: {type: object}
         assumptions: {type: array, items: {$ref: "#/components/schemas/Assumption"}}
         rows_in: {type: integer}
@@ -309,8 +320,12 @@ components:
         quality: {$ref: "#/components/schemas/Quality"}
     SuggestResult:
       type: object
-      required: [columns, suggested_mapping, missing_required, unmatched_columns, date_format, date_format_note]
+      required: [columns, suggested_mapping, missing_required, unmatched_columns, date_format, date_format_note, number_format, number_format_note]
       properties:
+        number_format:
+          description: Detected number convention, or null if plain or unsafe to read (see number_format_note).
+          oneOf: [{type: string, enum: [us, eu]}, {type: "null"}]
+        number_format_note: {type: string}
         date_format:
           description: Detected strptime format, or null if ISO or ambiguous (see date_format_note).
           oneOf: [{type: string}, {type: "null"}]

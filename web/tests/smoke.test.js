@@ -199,6 +199,34 @@ test("upload: contract violation shows the issues; success selects the new datas
   assert.match(app().textContent, /Uploaded "New": 1,234 rows/);
 });
 
+test("upload sends synthetic=true only when the box is ticked", async () => {
+  const urls = [];
+  const env = makeEnv({
+    overrides: {
+      "^POST /v1/datasets": (u, _o, reply) => {
+        urls.push(u);
+        return reply(201, { dataset: { ...FX.datasets.items[0], dataset_id: "s-1", name: "S", n_rows: 10, uploaded: true }, quality: FX.quality });
+      },
+    },
+  });
+  await main(env);
+  env.setHash("data");
+  await env.pending;
+  const submit = async (ticked) => {
+    const app = el(env, "app");
+    findAll(app, (n) => n.attrs.id === "up-name")[0].value = "S";
+    findAll(app, (n) => n.attrs.id === "up-file")[0].files = [{ name: "s.csv" }];
+    findAll(app, (n) => n.attrs.id === "up-synthetic")[0].checked = ticked;
+    findAll(app, (n) => n.tag === "form")[0].dispatch("submit");
+    for (let i = 0; i < 6; i++) await new Promise((r) => setTimeout(r, 0));
+  };
+  await submit(false);
+  await submit(true);
+  assert.equal(urls.length, 2);
+  assert.ok(!urls[0].includes("synthetic"));
+  assert.ok(urls[1].includes("synthetic=true"));
+});
+
 test("API and network failures become a readable banner", async () => {
   const env = makeEnv({ overrides: { "/summary": (_u, _o, reply) => reply(500, { error: { code: "internal_error", message: "boom" } }) } });
   await main(env);

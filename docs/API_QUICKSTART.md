@@ -105,11 +105,33 @@ contract-ready CSV; nothing touches the server until you upload.
 the data-quality report and `can import: YES/NO`. Exit code 0 = importable, 1 = not, 2 = bad mapping.
 
 `mapping.json` fields: `columns` (contract field -> source column), optional `date_format`
-(Python strptime), and `fill_missing_days`: `reject` (default) or `zero_sales`. Use `zero_sales`
+(Python strptime), `number_format`, `aggregate`, and `fill_missing_days`: `reject` (default) or
+`zero_sales`. Use `zero_sales`
 only if the retailer confirms an absent row means no sales; it is listed as an assumption.
 Unmapped optional fields (price, discount, promo, assortment) are derived or defaulted, and
 each is listed under assumptions. The API also accepts `mapping=<url-encoded JSON>` and
 `dry_run=true` on `POST /v1/datasets`, and `POST /v1/imports/suggest`, for the frontend.
+
+### Number formats, delimiters and transaction exports (API 0.3)
+
+The importer never guesses how to read a number (D19, D27):
+
+- **Delimiter.** Read from the header line: comma, semicolon, tab or pipe, whichever occurs most.
+  A tie is refused. Semicolon files (the European spreadsheet default) and a leading byte-order
+  mark are fine.
+- **Number format.** `us` is `1,234.50`; `eu` is `1.234,50`. With no `number_format` set, it is
+  detected: `12,50` is a decimal comma (thousands groups have exactly three digits), `1,234,567`
+  and `1,234.50` are US. A file where it cannot be told, for example only `1,234` and `2,500`, is
+  **refused** with a message asking you to set `number_format`; so is a file that mixes both.
+  Detected decimal commas are listed under assumptions. A value that does not fit the format is
+  dropped and counted, never silently corrected (`12,50` read as US is dropped, not 1250).
+- **Transaction lines.** If each row is a sale line (several per store, SKU and day, with returns as
+  negative quantities), set `"aggregate": "sum_by_day"` for a tier 1 import. Only store, SKU, date,
+  units and revenue may be mapped then, because price, discount and promo cannot be summed. The
+  report lists the line count and the returns netted off. Without it, repeated days are rejected
+  and the report carries a hint pointing here.
+- **Simulated files.** Add `synthetic=true` to the upload (or tick the box in the Data screen) so
+  the app labels the numbers as simulated. Uploads are otherwise treated as real.
 
 ## Web UI
 
