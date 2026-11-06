@@ -29,7 +29,7 @@ actions) is in [LEAKAGE_MODEL.md](LEAKAGE_MODEL.md). The diagram above shows wha
 - **Data contract tiers.** T1 sales/price/promo/assortment; T2 + `on_hand_end_of_day`
   (optional `in_stock_fraction`); T3 + `units_received`, `unit_cost`. Observations and estimates
   live in separate tables.
-- **Flagged day.** A day with end-of-day stock of zero. Many flagged days had no unmet demand
+- **Flagged day (how a stockout is detected).** A stockout is detected on a day with end-of-day stock of zero. Many flagged days had no unmet demand
   (detection precision about 0.44 in simulation), so estimates are expectations, not counts.
 - **Censored demand.** Sales cannot exceed stock, so on flagged days we only know demand was at
   least what sold. The estimator uses E[D | D ≥ sold] − sold under a negative binomial.
@@ -50,6 +50,7 @@ actions) is in [LEAKAGE_MODEL.md](LEAKAGE_MODEL.md). The diagram above shows wha
 | `atlas.evaluation` | `leakage` and `leakage_scope` (score the gap table against the true decomposition, per store-SKU and for store-wide or SKU-wide causes), `harness` (run methods across worlds), `metrics`, `calibrate` (7 stress scenarios), `diagnose` (level-bias analysis), `api_intervals` (coverage of served intervals) | Only package allowed to read truth |
 | `atlas.ingest` | `apply_mapping`, `suggest_mapping`, `detect_date_format`, `detect_number_format`, `resolve_number_format`, `sniff_delimiter`, CLI | Never guesses (dates, numbers, delimiters); transaction lines aggregate only on request; every assumption is reported |
 | `atlas.api` | `service.py` routes and builds responses; `mechanisms.py` lists leakage mechanisms and why each is or is not assessed; `uncertainty.py` interval policy; `server.py` and `static.py` stdlib HTTP; `contract_check.py` validates responses against `api/openapi.yaml` | Framework-free so a FastAPI wrapper is thin |
+| `atlas.explain` | `facts.py` collects the only facts an explanation may use, from the served API; `narrate.py` writes a deterministic cited explanation; `verify.py` rejects any sentence with no citation, an unknown fact, a number its cited facts lack, an estimate not called one, or a banned certainty word; `llm.py` optionally lets a language model write the text (facts only, output verified, template fallback); `retrieval.py` searches the project docs (BM25, extractive) | Never reads `true_*`; the model never produces numbers; off by default |
 | `web/` | Static ES modules served by the API server | See `web/README.md` |
 
 ## Interfaces

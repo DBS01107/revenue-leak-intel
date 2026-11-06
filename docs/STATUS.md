@@ -63,7 +63,7 @@ The draft product story describes a chain-wide Monday dashboard. Honest mapping:
 | "What should I do tomorrow" actions | Suggested actions exist as text only; no quantified recommendation engine |
 | Forecast with a confidence figure | **Not built** |
 | Weekly "what changed" alerts | Experimental, not served (D26) |
-| Gen AI and RAG | **Not built**. Sensible role: phrase and cite findings that the validated estimators produce, and answer questions over the documentation; never produce the numbers themselves |
+| Gen AI and RAG | **Initial version built, not yet in the API or web UI** (D29). A checker makes sure every sentence cites facts and uses no number they lack; a language model is optional and off by default (its network call has not been run yet). The docs search returns passages, not generated answers |
 
 ## When this page changes
 
