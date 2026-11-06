@@ -103,6 +103,7 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the module map and rules.
 - [docs/API_QUICKSTART.md](docs/API_QUICKSTART.md): run the server, upload and import data
 - [docs/PARTNER_DATA_REQUEST.md](docs/PARTNER_DATA_REQUEST.md): what we ask a pilot retailer for
 - [docs/LEAKAGE_MODEL.md](docs/LEAKAGE_MODEL.md): what Atlas is, how causes plug in, what exists today
+- [docs/STATUS.md](docs/STATUS.md): plain-language page on what is validated and what is not
 - [docs/DATASET_ASSESSMENT.md](docs/DATASET_ASSESSMENT.md): public datasets for the benchmark track (what is verified, what is not)
 - [web/README.md](web/README.md): the web UI
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to contribute
