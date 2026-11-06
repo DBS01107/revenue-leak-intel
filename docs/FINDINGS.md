@@ -270,8 +270,50 @@ What this says, plainly:
 Next: nothing to tune without a decision (D26). Parked, in order: robust level estimate; a prior-year
 baseline (needs more than 365 days of history, which the simulator does not yet produce); real data.
 
+## 10. Does uncertainty-aware prioritisation beat naive ranking? (M13, RQ3)
+
+*Simulation only; initial implementation. Reproduce:*
+`python -m atlas.evaluation.prioritise --config configs/baseline.yaml --worlds 20 --out results/prioritise.csv`
+
+**Setup.** A manager can review the top N store-SKUs in each 28-day period (13 periods per world, about
+125 candidates per period, 250 store-SKUs in total). Rankings come from the served API
+(`/opportunities` with `from`/`to`). Capture = true lost revenue in the chosen N divided by the best possible N.
+The bar was fixed before the run (D28): primary N=20, paired differences against the point estimate over
+20 worlds per scenario, bootstrap CI at 97.5%.
+
+**Capture at N=20 (mean over 20 worlds):**
+
+| ranking | matched | slow_movers | level_drift | dispersion_low |
+|---|---|---|---|---|
+| flagged_days (count of stockout days) | 0.48 | 0.41 | 0.50 | 0.48 |
+| lost_units | 0.82 | 0.75 | 0.83 | 0.80 |
+| **point (API default)** | **0.95** | **0.88** | **0.95** | **0.94** |
+| conservative (lower interval end) | 0.86 | 0.61 | 0.87 | 0.79 |
+| shrunk (empirical Bayes) | 0.94 | 0.83 | 0.94 | 0.91 |
+
+**Result against the bar: not supported; both aware rankings are harmful.** Paired difference to the point
+estimate: conservative -0.087, -0.276, -0.084, -0.148; shrunk -0.010, -0.056, -0.007, -0.024. Every interval
+excludes 0, all on the negative side. Other budgets (5, 10, 40) show the same order; shrunk is worst at N=5
+(0.77 in the matched world).
+
+- **What is solid in simulation.** Estimating lost revenue beats counting stockout days by about 47 points of
+  capture at N=20, and beats ranking by units by 13-14 points. The model's point estimate captures 88-95% of
+  what a perfect ranking would.
+- **The conservative sort does real damage.** It is the API's only uncertainty-aware ordering, and in the
+  slow-mover world it captures 61% against 88%.
+- **Why (hypothesis, not tested here).** The interval's sd grows with the estimate (a 10% model-error term
+  plus an sd that scales with the amount), so the lower end systematically demotes the largest losses, which
+  are the ones a limited budget should reach first. Shrinkage assumes a normal prior, but losses are very
+  skewed, so it also pulls the top items down. For a goal of "capture the most expected revenue" the point
+  estimate is already the right score if it is roughly unbiased; the added uncertainty has nothing to add.
+- **Limits.** The simulator matches the model class, so the point estimate is close to a ceiling (little
+  headroom for any alternative to win). One objective only (revenue capture); a risk-averse or
+  "act only where we are sure" objective was not tested, and RQ4 (what operators do) is untouched.
+
+Decision: keep the point estimate as the default ranking (D28). No tuning was done after seeing the result.
+
 ## Not yet known
 
 Real-world behaviour of any of this; slow-mover handling; the arrival profile in real stores;
-whether operators act on the ranking (RQ4); decision-level value of uncertainty-aware ranking
-(RQ3); how partner exports differ from the contract.
+whether operators act on the ranking (RQ4); whether any uncertainty-aware ranking helps on real data
+(RQ3 failed in simulation, section 10); how partner exports differ from the contract.
