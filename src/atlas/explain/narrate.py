@@ -15,6 +15,7 @@ class Explanation:
     source: str  # "template" or "llm"
     fallback_reason: str | None = None
     problems: list[str] = field(default_factory=list)
+    attempts: int = 0  # model attempts that produced this text (0 for the template)
 
 
 def _money(v: float) -> str:
@@ -98,7 +99,8 @@ def template_sentences(facts: list[Fact], keys: dict[str, str]) -> list[Sentence
 def render(expl: Explanation) -> str:
     lines = [f"{s.text} [{', '.join(sorted(s.cites, key=lambda c: int(c[1:])))}]" for s in expl.sentences]
     lines.append("")
-    lines.append(f"(source: {expl.source}" + (f"; {expl.fallback_reason}" if expl.fallback_reason else "") + ")")
+    note = f"; model attempts: {expl.attempts}" if expl.source == "llm" else ""
+    lines.append(f"(source: {expl.source}{note}" + (f"; {expl.fallback_reason}" if expl.fallback_reason else "") + ")")
     lines.append("Facts:")
     for f in expl.facts:
         lines.append(f"  {f.id}: {f.value}  [{f.note}; {f.source}]")

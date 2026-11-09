@@ -64,3 +64,9 @@ td > .badge { margin-left: 0; }
 .mechanism ul.actions { margin: 8px 0 0; padding-left: 18px; font-size: 12px; color: var(--muted); }
 .panel.not-assessed { border-style: dashed; margin: 16px 0; }
 .na-group { margin: 8px 0 0; }
+.explanation .ex-sentence { margin: 6px 0; }
+.explanation .cite { white-space: nowrap; }
+.explanation details { margin-top: 8px; font-size: 13px; }
+.explanation table.facts { border-collapse: collapse; margin-top: 6px; width: 100%; }
+.explanation table.facts th, .explanation table.facts td { text-align: left; padding: 3px 8px 3px 0; border-bottom: 1px solid var(--line); }
+.explanation table.facts td.num { text-align: right; font-variant-numeric: tabular-nums; }

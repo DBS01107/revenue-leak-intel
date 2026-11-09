@@ -38,7 +38,7 @@ export function reasonText(code) {
 
 export const SORT_LABELS = {
   lost_revenue: "Best estimate",
-  lost_revenue_lower: "Conservative (lower bound)",
+  lost_revenue_lower: "Most certain first (lower bound)",
   lost_units: "Lost units",
   flagged_days: "Stockout days",
 };

@@ -117,6 +117,46 @@ export function createViews({ h, s }) {
     );
   }
 
+  // Plain-language summary written from the API's own facts; every sentence shows what it cites.
+  const factText = (f) => {
+    if (f.kind === "share") return formatPercent(f.value);
+    if (["money", "units", "count"].includes(f.kind)) return formatNumber(f.value);
+    if (f.kind === "flag") return f.value ? "yes" : "no";
+    return String(f.value);
+  };
+
+  function explanationCard(expl) {
+    const writer =
+      expl.source === "template"
+        ? "Written by Atlas from the figures below, not by a language model."
+        : "Written with a language model; every sentence was checked against the figures below.";
+    return h(
+      "section",
+      { class: "panel explanation", "aria-label": "Plain-language summary" },
+      h("h3", null, "In plain language"),
+      expl.sentences.map((sentence) =>
+        h("p", { class: "ex-sentence" }, sentence.text, " ", h("span", { class: "cite muted small" }, `[${sentence.cites.join(", ")}]`)),
+      ),
+      h("p", { class: "muted small" }, writer + " Bracketed ids point to the facts."),
+      h(
+        "details",
+        null,
+        h("summary", null, "Facts behind this summary"),
+        h(
+          "table",
+          { class: "facts" },
+          h(
+            "tbody",
+            null,
+            expl.facts.map((f) =>
+              h("tr", null, h("th", { scope: "row" }, f.id), h("td", null, f.note + (f.estimate ? " (estimate)" : "")), h("td", { class: "num" }, factText(f))),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   // Revenue leakage by cause.
   function mechanisms(leakage, shownCaveats) {
     const measured = leakage.mechanisms.filter((m) => m.status === "quantified");
@@ -132,7 +172,7 @@ export function createViews({ h, s }) {
     );
   }
 
-  function overview({ summary, series, leakage, granularity, onGranularity }) {
+  function overview({ summary, series, leakage, slot, granularity, onGranularity }) {
     const select = h(
       "select",
       { "aria-label": "Chart granularity", onChange: (e) => onGranularity(e.target.value) },
@@ -144,6 +184,7 @@ export function createViews({ h, s }) {
       h("h2", null, "Overview"),
       h("p", { class: "muted" }, `${summary.period.start} to ${summary.period.end} · method ${summary.method.method_id}`),
       notes(summary.caveats),
+      slot ?? null,
       leakage ? mechanisms(leakage, summary.caveats) : null,
       h("h2", null, "Stockouts in detail"),
       h(
@@ -377,5 +418,5 @@ export function createViews({ h, s }) {
     );
   }
 
-  return { overview, opportunities, detail, data, badge };
+  return { overview, opportunities, detail, data, badge, explanationCard };
 }

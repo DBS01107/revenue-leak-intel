@@ -21,6 +21,7 @@ Regenerate fixtures after a contract change:
 |---|---|
 | `/v1/health`, `/v1/methods`, `/v1/datasets` | app shell, method info, dataset picker |
 | `/v1/datasets/{id}/leakage` | revenue leakage **by mechanism**: what is quantified and what is not assessed (works for any tier) |
+| `/v1/datasets/{id}/explanation?top=3` | cited plain-language summary of the stockout findings (tier 2+); sentences plus the facts each cites |
 | `/v1/datasets/{id}/summary` | headline cards for the stockout mechanism: lost revenue/units/margin with intervals |
 | `/v1/datasets/{id}/timeseries?granularity=week` | trend chart (observed vs lost revenue) |
 | `/v1/datasets/{id}/opportunities?sort=&limit=&offset=&store_id=&sku_id=` | ranked table |
@@ -47,6 +48,54 @@ that passed testing; see `docs/FINDINGS.md` sections 7-8).
   opportunities and opportunity-detail responses.
 - `api_version` is `0.2.0`. No field was removed, renamed or re-typed, and no number changed.
 
+### Letting a language model write the explanation (optional, off by default)
+
+Pick the provider with environment variables; keys are read from the environment only, never from a
+file or flag, and are never echoed.
+
+```bash
+# Any OpenAI-compatible host, for example gpt-oss-120b on Groq:
+export ATLAS_LLM_BASE_URL=https://api.groq.com/openai/v1
+export ATLAS_LLM_API_KEY=...            # your key for that host
+export ATLAS_LLM_REASONING_EFFORT=low   # optional; only if the host accepts it
+python -m atlas.explain --config configs/baseline.yaml --llm-model openai/gpt-oss-120b
+python -m atlas.api --config configs/baseline.yaml --explain-model openai/gpt-oss-120b
+
+# Anthropic instead (leave ATLAS_LLM_BASE_URL unset):
+export ANTHROPIC_API_KEY=...
+python -m atlas.explain --config configs/baseline.yaml --llm-model <model name>
+```
+
+Troubleshooting what the last line says:
+
+- `HTTP 403 ... error code: 1010`: a host's firewall rejected the request's User-Agent before it reached
+  the API (the key is not the problem). Atlas sends `atlas-revenue-leak-intel/<version>`; if a host still
+  refuses it, set `ATLAS_LLM_USER_AGENT` to another identifier, or use a different host.
+- `HTTP 401`: wrong key for that host. `HTTP 404`: wrong model name or base URL.
+- `HTTP 429`: rate limited. The message says which limit (for example tokens per minute). A wait of up to
+  20 seconds is waited out once automatically; a longer one fails. The server then leaves the model alone for
+  60 seconds (`fallback_reason` says "model paused") instead of retrying on every page load, and successful
+  model text is cached, so a page reload does not spend tokens again. To use fewer tokens set
+  `ATLAS_LLM_REASONING_EFFORT=low`; free tiers have small per-minute token limits.
+- `the model returned no text`: a reasoning model used its whole token budget thinking; try
+  `ATLAS_LLM_REASONING_EFFORT=low`.
+
+Model names differ by host (Groq lists `openai/gpt-oss-120b`; check your host's model list). The base URL
+must be `https`, except `http://localhost...` for a local server. Look at the last line of the CLI output:
+`(source: llm; model attempts: N)` means the model's text passed the checks; `(source: template; ...)`
+says why it did not. Aggregates and top store/SKU ids are sent to the provider, never raw rows.
+
+### Changes in 0.4.0 (additive)
+
+- New endpoint `/v1/datasets/{id}/explanation` (`top` = 1 to 10, default 3). `sentences` are plain text, each
+  with `cites` (fact ids); `facts` lists every value a sentence may use. Render the text as text, never as
+  markup. `source` is `template` by default. If the server was started with `--explain-model MODEL`
+  (needs `ANTHROPIC_API_KEY`) a language model writes the text and `source` is `llm`; text that fails
+  the checks is replaced by the template and `fallback_reason` says why (D29, D31). The model call can
+  take several seconds: load this after the rest of the page.
+- The conservative sort is unchanged in behaviour; its description now says what D28 found.
+- `api_version` is `0.4.0`. No field was removed, renamed or re-typed, and no number changed.
+
 ## Rules the UI must follow
 
 1. **Never show a bare number.** Every estimate is an `Estimate` (`value`, `lower`, `upper`);
@@ -56,10 +105,11 @@ that passed testing; see `docs/FINDINGS.md` sections 7-8).
 3. **Show `confidence`** on each opportunity (`high`/`medium`/`low`) and surface
    `confidence_reasons` (for example `slow_mover`) on hover or in the drill-down.
 4. **`lost_margin` can be `null`** (dataset has no unit cost). Hide the margin UI then.
-5. **Ranking:** default is by point estimate; offer "conservative" (`sort=lost_revenue_lower`).
+5. **Ranking:** default is by point estimate. `sort=lost_revenue_lower` orders by the interval's lower end; label it "most certain first". In simulation it captured less lost revenue than the default (D28), so never present it as the better or safer ordering.
 6. **Intervals are provisional** (`interval_basis: normal_provisional`). Do not call them
    "90% guaranteed". Say "estimated range".
-7. Errors are `{"error": {"code", "message"}}` with a 4xx/5xx status.
+7. **Explanations:** show the `cites` next to each sentence and offer the facts on request; never edit the sentence text.
+8. Errors are `{"error": {"code", "message"}}` with a 4xx/5xx status.
 
 ## Known limits of v0.1
 

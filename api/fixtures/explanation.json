@@ -1,0 +1,460 @@
+{
+  "dataset_id": "demo-baseline",
+  "source": "template",
+  "fallback_reason": null,
+  "sentences": [
+    {
+      "text": "This is simulated data: the figures are demonstrations, not real-world revenue impact.",
+      "cites": [
+        "F1"
+      ]
+    },
+    {
+      "text": "Between 2025-01-01 and 2025-12-31, estimated revenue lost to stockouts was 116,027 (a 90% range of 96,459 to 135,594), in the dataset's currency.",
+      "cites": [
+        "F2",
+        "F3",
+        "F5",
+        "F6",
+        "F7",
+        "F8"
+      ]
+    },
+    {
+      "text": "This is an estimate, not a measured amount: about 6.3% of what revenue would have been without stockouts, against 1,730,246 observed.",
+      "cites": [
+        "F4",
+        "F13"
+      ]
+    },
+    {
+      "text": "The top 3 store-SKUs hold an estimated 19.0% of that loss; stockouts were flagged on 7,582 store-SKU days across 233 of 250 store-SKUs.",
+      "cites": [
+        "F10",
+        "F11",
+        "F12",
+        "F15",
+        "F16"
+      ]
+    },
+    {
+      "text": "S004/K0031: estimated 7,903 lost (range 6,026 to 9,780), 67 flagged days, confidence high (no concerns).",
+      "cites": [
+        "F17",
+        "F18",
+        "F19",
+        "F20",
+        "F21",
+        "F22",
+        "F23"
+      ]
+    },
+    {
+      "text": "S003/K0047: estimated 7,123 lost (range 5,388 to 8,858), 139 flagged days, confidence high (no concerns).",
+      "cites": [
+        "F24",
+        "F25",
+        "F26",
+        "F27",
+        "F28",
+        "F29",
+        "F30"
+      ]
+    },
+    {
+      "text": "S002/K0003: estimated 7,067 lost (range 5,212 to 8,921), 86 flagged days, confidence high (no concerns).",
+      "cites": [
+        "F31",
+        "F32",
+        "F33",
+        "F34",
+        "F35",
+        "F36",
+        "F37"
+      ]
+    },
+    {
+      "text": "Low-confidence items make up an estimated 6.4% of the lost revenue; treat them as leads to verify, not amounts to book.",
+      "cites": [
+        "F14"
+      ]
+    },
+    {
+      "text": "These causes are not assessed, and are not counted as zero: Promotion and price effects, Assortment changes, Receiving and supply failures, General demand shift.",
+      "cites": [
+        "F39",
+        "F40",
+        "F41",
+        "F42"
+      ]
+    },
+    {
+      "text": "Suggested first step: Review the highest-ranked store-SKUs under Opportunities first: check replenishment timing, safety stock and supplier reliability.",
+      "cites": [
+        "F43"
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "id": "F1",
+      "kind": "flag",
+      "value": true,
+      "note": "dataset is simulated",
+      "source": "/v1/datasets/demo-baseline/summary",
+      "estimate": false
+    },
+    {
+      "id": "F2",
+      "kind": "label",
+      "value": "2025-01-01",
+      "note": "first day covered",
+      "source": "/v1/datasets/demo-baseline/summary",
+      "estimate": false
+    },
+    {
+      "id": "F3",
+      "kind": "label",
+      "value": "2025-12-31",
+      "note": "last day covered",
+      "source": "/v1/datasets/demo-baseline/summary",
+      "estimate": false
+    },
+    {
+      "id": "F4",
+      "kind": "money",
+      "value": 1730246.29,
+      "note": "revenue actually observed",
+      "source": "/v1/datasets/demo-baseline/summary",
+      "estimate": false
+    },
+    {
+      "id": "F5",
+      "kind": "money",
+      "value": 116026.98,
+      "note": "estimated revenue lost to stockouts",
+      "source": "/v1/datasets/demo-baseline/summary",
+      "estimate": true
+    },
+    {
+      "id": "F6",
+      "kind": "money",
+      "value": 96459.49,
+      "note": "lower end of the range for lost revenue",
+      "source": "/v1/datasets/demo-baseline/summary",
+      "estimate": true
+    },
+    {
+      "id": "F7",
+      "kind": "money",
+      "value": 135594.48,
+      "note": "upper end of the range for lost revenue",
+      "source": "/v1/datasets/demo-baseline/summary",
+      "estimate": true
+    },
+    {
+      "id": "F8",
+      "kind": "share",
+      "value": 0.9,
+      "note": "probability level of the range",
+      "source": "/v1/datasets/demo-baseline/summary",
+      "estimate": false
+    },
+    {
+      "id": "F9",
+      "kind": "units",
+      "value": 6648.97,
+      "note": "estimated units not sold",
+      "source": "/v1/datasets/demo-baseline/summary",
+      "estimate": true
+    },
+    {
+      "id": "F10",
+      "kind": "count",
+      "value": 7582,
+      "note": "store-SKU days flagged as out of stock",
+      "source": "/v1/datasets/demo-baseline/summary",
+      "estimate": false
+    },
+    {
+      "id": "F11",
+      "kind": "count",
+      "value": 233,
+      "note": "store-SKUs with a stockout",
+      "source": "/v1/datasets/demo-baseline/summary",
+      "estimate": false
+    },
+    {
+      "id": "F12",
+      "kind": "count",
+      "value": 250,
+      "note": "store-SKUs in the data",
+      "source": "/v1/datasets/demo-baseline/summary",
+      "estimate": false
+    },
+    {
+      "id": "F13",
+      "kind": "share",
+      "value": 0.06284388226018134,
+      "note": "estimated loss as a share of the whole network's revenue without stockouts (not of any one store-SKU)",
+      "source": "derived",
+      "estimate": true
+    },
+    {
+      "id": "F14",
+      "kind": "share",
+      "value": 0.0641,
+      "note": "share of estimated lost revenue in low-confidence items",
+      "source": "/v1/datasets/demo-baseline/summary",
+      "estimate": true
+    },
+    {
+      "id": "F15",
+      "kind": "count",
+      "value": 3,
+      "note": "number of top-ranked store-SKUs described",
+      "source": "derived",
+      "estimate": false
+    },
+    {
+      "id": "F16",
+      "kind": "share",
+      "value": 0.19040924791802735,
+      "note": "COMBINED share of the total estimated loss held by all the top-ranked store-SKUs together (not the share of any single store-SKU)",
+      "source": "derived",
+      "estimate": true
+    },
+    {
+      "id": "F17",
+      "kind": "label",
+      "value": "S004/K0031",
+      "note": "store/SKU",
+      "source": "/v1/datasets/demo-baseline/opportunities",
+      "estimate": false
+    },
+    {
+      "id": "F18",
+      "kind": "money",
+      "value": 7903.18,
+      "note": "estimated lost revenue",
+      "source": "/v1/datasets/demo-baseline/opportunities",
+      "estimate": true
+    },
+    {
+      "id": "F19",
+      "kind": "money",
+      "value": 6026.11,
+      "note": "range lower end",
+      "source": "/v1/datasets/demo-baseline/opportunities",
+      "estimate": true
+    },
+    {
+      "id": "F20",
+      "kind": "money",
+      "value": 9780.25,
+      "note": "range upper end",
+      "source": "/v1/datasets/demo-baseline/opportunities",
+      "estimate": true
+    },
+    {
+      "id": "F21",
+      "kind": "count",
+      "value": 67,
+      "note": "flagged stockout days",
+      "source": "/v1/datasets/demo-baseline/opportunities",
+      "estimate": false
+    },
+    {
+      "id": "F22",
+      "kind": "label",
+      "value": "high",
+      "note": "confidence grade",
+      "source": "/v1/datasets/demo-baseline/opportunities",
+      "estimate": false
+    },
+    {
+      "id": "F23",
+      "kind": "label",
+      "value": "no concerns",
+      "note": "reasons behind the grade",
+      "source": "/v1/datasets/demo-baseline/opportunities",
+      "estimate": false
+    },
+    {
+      "id": "F24",
+      "kind": "label",
+      "value": "S003/K0047",
+      "note": "store/SKU",
+      "source": "/v1/datasets/demo-baseline/opportunities",
+      "estimate": false
+    },
+    {
+      "id": "F25",
+      "kind": "money",
+      "value": 7122.87,
+      "note": "estimated lost revenue",
+      "source": "/v1/datasets/demo-baseline/opportunities",
+      "estimate": true
+    },
+    {
+      "id": "F26",
+      "kind": "money",
+      "value": 5387.85,
+      "note": "range lower end",
+      "source": "/v1/datasets/demo-baseline/opportunities",
+      "estimate": true
+    },
+    {
+      "id": "F27",
+      "kind": "money",
+      "value": 8857.89,
+      "note": "range upper end",
+      "source": "/v1/datasets/demo-baseline/opportunities",
+      "estimate": true
+    },
+    {
+      "id": "F28",
+      "kind": "count",
+      "value": 139,
+      "note": "flagged stockout days",
+      "source": "/v1/datasets/demo-baseline/opportunities",
+      "estimate": false
+    },
+    {
+      "id": "F29",
+      "kind": "label",
+      "value": "high",
+      "note": "confidence grade",
+      "source": "/v1/datasets/demo-baseline/opportunities",
+      "estimate": false
+    },
+    {
+      "id": "F30",
+      "kind": "label",
+      "value": "no concerns",
+      "note": "reasons behind the grade",
+      "source": "/v1/datasets/demo-baseline/opportunities",
+      "estimate": false
+    },
+    {
+      "id": "F31",
+      "kind": "label",
+      "value": "S002/K0003",
+      "note": "store/SKU",
+      "source": "/v1/datasets/demo-baseline/opportunities",
+      "estimate": false
+    },
+    {
+      "id": "F32",
+      "kind": "money",
+      "value": 7066.56,
+      "note": "estimated lost revenue",
+      "source": "/v1/datasets/demo-baseline/opportunities",
+      "estimate": true
+    },
+    {
+      "id": "F33",
+      "kind": "money",
+      "value": 5212.49,
+      "note": "range lower end",
+      "source": "/v1/datasets/demo-baseline/opportunities",
+      "estimate": true
+    },
+    {
+      "id": "F34",
+      "kind": "money",
+      "value": 8920.63,
+      "note": "range upper end",
+      "source": "/v1/datasets/demo-baseline/opportunities",
+      "estimate": true
+    },
+    {
+      "id": "F35",
+      "kind": "count",
+      "value": 86,
+      "note": "flagged stockout days",
+      "source": "/v1/datasets/demo-baseline/opportunities",
+      "estimate": false
+    },
+    {
+      "id": "F36",
+      "kind": "label",
+      "value": "high",
+      "note": "confidence grade",
+      "source": "/v1/datasets/demo-baseline/opportunities",
+      "estimate": false
+    },
+    {
+      "id": "F37",
+      "kind": "label",
+      "value": "no concerns",
+      "note": "reasons behind the grade",
+      "source": "/v1/datasets/demo-baseline/opportunities",
+      "estimate": false
+    },
+    {
+      "id": "F38",
+      "kind": "count",
+      "value": 4,
+      "note": "causes not assessed",
+      "source": "/v1/datasets/demo-baseline/leakage",
+      "estimate": false
+    },
+    {
+      "id": "F39",
+      "kind": "label",
+      "value": "Promotion and price effects",
+      "note": "cause that is not assessed",
+      "source": "/v1/datasets/demo-baseline/leakage",
+      "estimate": false
+    },
+    {
+      "id": "F40",
+      "kind": "label",
+      "value": "Assortment changes",
+      "note": "cause that is not assessed",
+      "source": "/v1/datasets/demo-baseline/leakage",
+      "estimate": false
+    },
+    {
+      "id": "F41",
+      "kind": "label",
+      "value": "Receiving and supply failures",
+      "note": "cause that is not assessed",
+      "source": "/v1/datasets/demo-baseline/leakage",
+      "estimate": false
+    },
+    {
+      "id": "F42",
+      "kind": "label",
+      "value": "General demand shift",
+      "note": "cause that is not assessed",
+      "source": "/v1/datasets/demo-baseline/leakage",
+      "estimate": false
+    },
+    {
+      "id": "F43",
+      "kind": "label",
+      "value": "Review the highest-ranked store-SKUs under Opportunities first: check replenishment timing, safety stock and supplier reliability.",
+      "note": "suggested action",
+      "source": "/v1/datasets/demo-baseline/leakage",
+      "estimate": false
+    },
+    {
+      "id": "F44",
+      "kind": "label",
+      "value": "Treat low-confidence items as leads to verify, not as amounts to book.",
+      "note": "suggested action",
+      "source": "/v1/datasets/demo-baseline/leakage",
+      "estimate": false
+    },
+    {
+      "id": "F45",
+      "kind": "label",
+      "value": "Check whether zero end-of-day stock is planned sell-through (for example short shelf-life items) before treating it as a leak.",
+      "note": "suggested action",
+      "source": "/v1/datasets/demo-baseline/leakage",
+      "estimate": false
+    }
+  ]
+}

@@ -1,12 +1,12 @@
 openapi: 3.1.0
 info:
   title: Atlas API
-  version: 0.3.0
+  version: 0.4.0
   description: >
     Read-only API for revenue leakage intelligence (decision support only). Version 0.2 quantifies one
     mechanism, stockouts; GET /v1/datasets/{dataset_id}/leakage lists every mechanism with a status.
     A mechanism with status not_assessed was NOT measured, which is not the same as zero. 0.2 is additive:
-    0.1 clients keep working.
+    0.1 clients keep working. 0.4 adds GET /v1/datasets/{dataset_id}/explanation, also additive.
     Every estimate is an Estimate object carrying an interval; intervals are PROVISIONAL
     (interval_basis = normal_provisional) and must not be read as guaranteed coverage.
     Responses for synthetic datasets carry is_synthetic = true and must never be presented
@@ -134,6 +134,27 @@ paths:
         "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/LeakageSummary"}}}}
         "400": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
+  /v1/datasets/{dataset_id}/explanation:
+    get:
+      summary: Plain-language summary of the stockout findings, with the facts behind every sentence
+      description: >
+        Needs tier 2 or higher (422 tier_insufficient otherwise). Written by a deterministic template from
+        this API's own summary, leakage and opportunities responses. By default a deterministic template writes
+        it. If the server was started with --explain-model, a language model writes it instead and a verifier
+        checks every sentence (one retry, then the template is used); that call can take several seconds,
+        so clients should not block the page on it.
+        Every sentence lists the ids of the facts it cites, and every number in it comes from those facts.
+        Causes that are not assessed are named, never given a number. The text uses the default method.
+        Clients show sentences as plain text and may show the facts on request.
+      operationId: getExplanation
+      parameters:
+        - $ref: "#/components/parameters/DatasetId"
+        - {name: top, in: query, description: "Top-ranked store-SKUs to describe (1 to 10).", schema: {type: integer, minimum: 1, maximum: 10, default: 3}}
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/Explanation"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "422": {$ref: "#/components/responses/Error"}
   /v1/datasets/{dataset_id}/timeseries:
     get:
       summary: Observed and estimated lost revenue over time
@@ -155,7 +176,8 @@ paths:
       summary: Ranked store-SKU stockout opportunities
       description: >
         sort=lost_revenue ranks by the point estimate; sort=lost_revenue_lower ranks by the
-        interval's lower bound (a conservative, uncertainty-aware ranking).
+        interval's lower bound (most certain first). In simulation this captured less lost revenue than the
+        point-estimate ranking (decision D28), so offer it as an ordering by certainty, not as a better one.
       operationId: listOpportunities
       parameters:
         - $ref: "#/components/parameters/DatasetId"
@@ -478,6 +500,39 @@ components:
           type: array
           description: Things for a person to investigate; never commands. Empty when not assessed.
           items: {type: string}
+    Explanation:
+      type: object
+      required: [dataset_id, source, fallback_reason, sentences, facts]
+      properties:
+        dataset_id: {type: string}
+        source: {type: string, enum: [template, llm], description: "Who wrote the text: template (default) or llm (server started with --explain-model)."}
+        fallback_reason: {type: [string, "null"], description: "Why the template was used when a model was tried; null otherwise."}
+        sentences:
+          type: array
+          items: {$ref: "#/components/schemas/ExplanationSentence"}
+        facts:
+          type: array
+          items: {$ref: "#/components/schemas/ExplanationFact"}
+    ExplanationSentence:
+      type: object
+      required: [text, cites]
+      properties:
+        text: {type: string, description: "Plain text. Render as text, never as markup."}
+        cites: {type: array, items: {type: string}, description: "Ids of the facts behind this sentence, in numeric order."}
+    ExplanationFact:
+      type: object
+      required: [id, kind, value, note, source, estimate]
+      properties:
+        id: {type: string, description: "F1, F2, ..."}
+        kind: {type: string, enum: [money, units, count, share, label, flag]}
+        value:
+          oneOf:
+            - {type: string}
+            - {type: number}
+            - {type: boolean}
+        note: {type: string, description: "What the value is."}
+        source: {type: string, description: "The endpoint it came from, or derived."}
+        estimate: {type: boolean, description: "True when the value is an estimate."}
     LeakageSummary:
       type: object
       required: [dataset_id, is_synthetic, period, observed_revenue, mechanisms, caveats]

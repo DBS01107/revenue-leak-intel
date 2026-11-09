@@ -13,6 +13,7 @@ import json
 import math
 import re
 import shutil
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import unquote
@@ -30,9 +31,11 @@ from atlas.api.mechanisms import (
 from atlas.api.uncertainty import make_estimate
 from atlas.contract import ValidationReport, validate_observations
 from atlas.estimators import estimate_lost_sales, to_panel
+from atlas.explain import explain as build_explanation
+from atlas.explain.llm import Completer
 from atlas.ingest import MappingError, apply_mapping, sniff_delimiter, suggest_mapping
 
-API_VERSION = "0.3.0"
+API_VERSION = "0.4.0"
 DEFAULT_METHOD = "covariate_cond"
 
 METHOD_INFO: dict[str, dict] = {
@@ -130,6 +133,21 @@ class DatasetStore:
     def __init__(self, data_dir: Path | None = None) -> None:
         self._items: dict[str, Dataset] = {}
         self.data_dir = data_dir
+        # Optional language-model writer for /explanation (None = template only). Off by default.
+        self.explain_complete: Completer | None = None
+        self._explanations: dict[tuple, dict] = {}
+        # After a failed model call (rate limit, outage) the model is left alone for a while,
+        # instead of being retried, and failing again, on every page load.
+        self.clock = time.monotonic
+        self.explain_paused_until = 0.0
+
+    def cached_explanation(self, key: tuple) -> dict | None:
+        return self._explanations.get(key)
+
+    def remember_explanation(self, key: tuple, body: dict) -> None:
+        if len(self._explanations) >= 64:  # small bound; the key already changes with the facts
+            self._explanations.clear()
+        self._explanations[key] = body
 
     def add(self, ds: Dataset) -> None:
         self._items[ds.dataset_id] = ds
@@ -644,6 +662,66 @@ def _filter(df: pd.DataFrame, q: dict) -> pd.DataFrame:
     return df
 
 
+EXPLAIN_PAUSE_SECONDS = 60.0
+
+
+def explanation(ds: Dataset, q: dict, store: DatasetStore) -> dict:
+    """GET /v1/datasets/{id}/explanation: a cited plain-language summary of the stockout findings.
+
+    Built from this API's own summary, leakage and opportunities responses. By default a
+    deterministic template writes the text. If the server was started with a language model, the
+    model writes it and a verifier checks every sentence (one retry, then the template is used).
+    Every sentence lists the facts it cites.
+    """
+    top = _int_param(q, "top", 3, 1, 10)
+    served = {"summary": summary, "leakage": leakage, "opportunities": opportunities}
+
+    def get(path: str, query: dict) -> dict:
+        return served[path.rsplit("/", 1)[1]](ds, query)
+
+    complete = store.explain_complete
+    reason_override: str | None = None
+    key = None
+    if complete is None:
+        expl = build_explanation(get, ds.dataset_id, top)
+    else:
+        # A model call is slow and costs money: reuse it while the facts behind it are unchanged.
+        facts_key = json.dumps(
+            [get(f"/v1/datasets/{ds.dataset_id}/{name}", params) for name, params in
+             (("summary", {}), ("leakage", {}), ("opportunities", {"limit": [str(top)]}))],
+            sort_keys=True,
+        )
+        key = (ds.dataset_id, top, hashlib.sha256(facts_key.encode()).hexdigest())
+        cached = store.cached_explanation(key)
+        if cached is not None:
+            return cached
+        paused_for = store.explain_paused_until - store.clock()
+        if paused_for > 0:
+            expl = build_explanation(get, ds.dataset_id, top)
+            reason_override = f"model paused for {paused_for:.0f}s after a failed call; template used"
+        else:
+            expl = build_explanation(get, ds.dataset_id, top, complete)
+            if (expl.fallback_reason or "").startswith("model call failed"):
+                store.explain_paused_until = store.clock() + EXPLAIN_PAUSE_SECONDS
+    body = {
+        "dataset_id": ds.dataset_id,
+        "source": expl.source,
+        "fallback_reason": reason_override or expl.fallback_reason,
+        "sentences": [
+            {"text": s.text, "cites": sorted(s.cites, key=lambda c: int(c[1:]))}
+            for s in expl.sentences
+        ],
+        "facts": [
+            {"id": f.id, "kind": f.kind, "value": f.value, "note": f.note, "source": f.source,
+             "estimate": f.estimate}
+            for f in expl.facts
+        ],
+    }
+    if complete is not None and expl.source == "llm":
+        store.remember_explanation(key, body)  # fallbacks are not kept: a failure may be transient
+    return body
+
+
 # ---------------------------------------------------------------- router
 _ID = r"(?P<ds>[^/]+)"
 _ROUTES: list[tuple[re.Pattern[str], str, tuple[str, ...]]] = [
@@ -655,6 +733,7 @@ _ROUTES: list[tuple[re.Pattern[str], str, tuple[str, ...]]] = [
     (re.compile(rf"^/v1/datasets/{_ID}/quality$"), "quality", ("GET",)),
     (re.compile(rf"^/v1/datasets/{_ID}/summary$"), "summary", ("GET",)),
     (re.compile(rf"^/v1/datasets/{_ID}/leakage$"), "leakage", ("GET",)),
+    (re.compile(rf"^/v1/datasets/{_ID}/explanation$"), "explanation", ("GET",)),
     (re.compile(rf"^/v1/datasets/{_ID}/timeseries$"), "timeseries", ("GET",)),
     (re.compile(rf"^/v1/datasets/{_ID}/opportunities$"), "opportunities", ("GET",)),
     (
@@ -700,6 +779,8 @@ def handle_request(
             ds = store.get(g["ds"])
             if name == "detail":
                 return 200, opportunity_detail(ds, query, g["store"], g["sku"])
+            if name == "explanation":
+                return 200, explanation(ds, query, store)
             return 200, _DS_HANDLERS[name](ds, query)
         raise ApiError(404, "not_found", f"no route for {path}")
     except ApiError as err:

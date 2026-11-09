@@ -1,5 +1,7 @@
 import json
 import pathlib
+import subprocess
+import sys
 import tempfile
 
 import numpy as np
@@ -8,6 +10,7 @@ import pytest
 from atlas.api import API_VERSION, Dataset, DatasetStore, handle_request
 from atlas.api.contract_check import check, load_spec, response_schema
 from atlas.api.uncertainty import MODEL_ERROR_REL, SD_INFLATION, Z90, make_estimate
+from atlas.explain import Fact, Sentence, verify
 from atlas.simulator import SimConfig, simulate
 
 SPEC = load_spec()
@@ -48,6 +51,7 @@ def _valid(path_in_spec: str, body: dict) -> list[str]:
         (f"{BASE}/quality", "/v1/datasets/{dataset_id}/quality"),
         (f"{BASE}/summary", "/v1/datasets/{dataset_id}/summary"),
         (f"{BASE}/leakage", "/v1/datasets/{dataset_id}/leakage"),
+        (f"{BASE}/explanation", "/v1/datasets/{dataset_id}/explanation"),
         (f"{BASE}/timeseries", "/v1/datasets/{dataset_id}/timeseries"),
         (f"{BASE}/opportunities", "/v1/datasets/{dataset_id}/opportunities"),
     ],
@@ -389,6 +393,7 @@ def test_every_example_response_conforms_to_the_spec() -> None:
         "quality": "/v1/datasets/{dataset_id}/quality",
         "summary": "/v1/datasets/{dataset_id}/summary",
         "leakage": "/v1/datasets/{dataset_id}/leakage",
+        "explanation": "/v1/datasets/{dataset_id}/explanation",
         "timeseries_week": "/v1/datasets/{dataset_id}/timeseries",
         "opportunities_top20": "/v1/datasets/{dataset_id}/opportunities",
         "opportunity_detail": "/v1/datasets/{dataset_id}/opportunities/{store_id}/{sku_id}",
@@ -568,3 +573,243 @@ def test_a_tied_delimiter_is_refused_and_suggest_handles_semicolons() -> None:
     assert status == 200 and out["columns"] == ["Store", "Item", "When", "Qty", "Amount"]
     assert out["number_format"] is None  # "Amount" is not a known header: nothing mapped to inspect
     assert check(out, response_schema(SPEC, "/v1/imports/suggest", "200", "post"), SPEC) == []
+
+
+# ------------------------------------------------------------------ explanation (0.4)
+def _verified(body: dict) -> list[str]:
+    facts = [Fact(f["id"], f["kind"], f["value"], f["note"], f["source"], f["estimate"])
+             for f in body["facts"]]
+    sentences = [Sentence(x["text"], tuple(x["cites"])) for x in body["sentences"]]
+    return verify(sentences, facts)
+
+
+def test_served_explanation_passes_the_verifier_and_cites_known_facts() -> None:
+    status, body = _get(f"{BASE}/explanation")
+    assert status == 200 and body["source"] == "template" and body["fallback_reason"] is None
+    assert _verified(body) == []
+    ids = {f["id"] for f in body["facts"]}
+    for sentence in body["sentences"]:
+        assert sentence["cites"] and set(sentence["cites"]) <= ids
+        assert sentence["cites"] == sorted(sentence["cites"], key=lambda c: int(c[1:]))
+    assert "simulated" in body["sentences"][0]["text"]
+    top_k = next(f for f in body["facts"] if f["note"].startswith("number of top-ranked"))
+    assert top_k["value"] == 3  # the default
+
+
+def test_explanation_numbers_match_the_summary_endpoint() -> None:
+    _, summary = _get(f"{BASE}/summary")
+    _, body = _get(f"{BASE}/explanation")
+    lost = next(f for f in body["facts"] if f["note"] == "estimated revenue lost to stockouts")
+    assert lost["value"] == summary["lost_revenue"]["value"] and lost["estimate"] is True
+    text = " ".join(x["text"] for x in body["sentences"])
+    assert f"{summary['lost_revenue']['value']:,.0f}" in text
+
+
+def test_explanation_top_parameter() -> None:
+    _, one = _get(f"{BASE}/explanation", top="1")
+    _, five = _get(f"{BASE}/explanation", top="5")
+    assert len(five["sentences"]) - len(one["sentences"]) == 4
+    assert _verified(one) == [] and _verified(five) == []
+    for bad in ("0", "11", "x"):
+        status, err = _get(f"{BASE}/explanation", top=bad)
+        assert status == 400 and err["error"]["code"] == "bad_parameter", bad
+        assert "top" in err["error"]["message"], bad  # refused on its own parameter, not downstream
+
+
+def test_spec_requires_what_clients_depend_on() -> None:
+    schemas = SPEC["components"]["schemas"]
+    assert {"dataset_id", "source", "fallback_reason", "sentences", "facts"} <= set(
+        schemas["Explanation"]["required"]
+    )
+    assert set(schemas["ExplanationSentence"]["required"]) == {"text", "cites"}
+    assert {"id", "kind", "value", "estimate"} <= set(schemas["ExplanationFact"]["required"])
+
+
+def test_explanation_errors() -> None:
+    status, err = handle_request(STORE, "GET", "/v1/datasets/nope/explanation", {})
+    assert status == 404
+    status, err = handle_request(STORE, "POST", f"{BASE}/explanation", {})
+    assert status == 405
+    cfg = SimConfig(seed=2, n_stores=2, n_skus=5, n_days=60, tier=1)
+    store = DatasetStore()
+    store.add(Dataset("t1", "t1", True, 1, simulate(cfg).observations))
+    status, err = handle_request(store, "GET", "/v1/datasets/t1/explanation", {})
+    assert status == 422 and err["error"]["code"] == "tier_insufficient"
+
+
+def test_explanation_fixture_is_valid() -> None:
+    fixtures = pathlib.Path(__file__).resolve().parents[1] / "api" / "fixtures"
+    stored = json.loads((fixtures / "explanation.json").read_text(encoding="utf-8"))
+    assert stored["source"] == "template" and _verified(stored) == []
+
+
+def test_api_and_explain_import_in_either_order() -> None:
+    root = pathlib.Path(__file__).resolve().parents[1] / "src"
+    for first, second in (("atlas.api", "atlas.explain"), ("atlas.explain", "atlas.api")):
+        code = f"import {first}, {second}"
+        done = subprocess.run(
+            [sys.executable, "-c", code],
+            check=False,
+            capture_output=True,
+            text=True,
+            env={"PYTHONPATH": str(root), "PATH": "/usr/bin:/bin"},
+        )
+        assert done.returncode == 0, done.stderr
+
+
+def _model_text(user: str, bad: bool = False) -> str:
+    """A stand-in language model: free wording written from the facts in the prompt."""
+    rows = json.loads(user.split("Facts:\n", 1)[1].split("\n\nWrite", 1)[0])
+    note = {}
+    for r in rows:
+        note.setdefault(r["meaning"], []).append(r)
+    lost = note["estimated revenue lost to stockouts"][0]
+    lo = note["lower end of the range for lost revenue"][0]
+    hi = note["upper end of the range for lost revenue"][0]
+    missing = note["cause that is not assessed"]
+    figure = f"9{lost['value']:,.0f}" if bad else f"{lost['value']:,.0f}"
+    level = note["probability level of the range"][0]
+    return "\n".join([
+        f"This is simulated data, not real revenue. [{note['dataset is simulated'][0]['id']}]",
+        (
+            f"Stockouts cost an estimated {figure} ({level['value']} range "
+            f"{lo['value']:,.0f} to {hi['value']:,.0f}). "
+            f"[{lost['id']}, {lo['id']}, {hi['id']}, {level['id']}]"
+        ),
+        (
+            f"Not assessed, and not counted as zero: {', '.join(r['value'] for r in missing)}. "
+            f"[{', '.join(r['id'] for r in missing)}]"
+        ),
+    ])
+
+
+def _model_store(complete) -> DatasetStore:
+    store = DatasetStore()
+    cfg = SimConfig(seed=4, n_stores=2, n_skus=12, n_days=90, tier=2)
+    store.add(Dataset("m", "m", True, 2, simulate(cfg).observations))
+    store.explain_complete = complete
+    return store
+
+
+def test_explanation_uses_the_model_when_configured_and_caches_it() -> None:
+    calls: list[str] = []
+
+    def model(_system: str, user: str) -> str:
+        calls.append(user)
+        return _model_text(user)
+
+    store = _model_store(model)
+    path = "/v1/datasets/m/explanation"
+    status, first = handle_request(store, "GET", path, {})
+    assert status == 200 and first["source"] == "llm" and first["fallback_reason"] is None
+    assert _verified(first) == []
+    assert first["sentences"][0]["text"].startswith("This is simulated data")
+    _, second = handle_request(store, "GET", path, {})
+    assert second == first and len(calls) == 1  # served from the cache, no second model call
+    handle_request(store, "GET", path, {"top": ["2"]})
+    assert len(calls) == 2  # a different request is a different model call
+
+
+def test_a_failing_or_lying_model_never_reaches_the_client() -> None:
+    def broken(_system: str, _user: str) -> str:
+        raise OSError("network down")
+
+    status, body = handle_request(_model_store(broken), "GET", "/v1/datasets/m/explanation", {})
+    assert status == 200 and body["source"] == "template" and "failed" in body["fallback_reason"]
+
+    store = _model_store(lambda _s, u: _model_text(u, bad=True))
+    _, body = handle_request(store, "GET", "/v1/datasets/m/explanation", {})
+    assert body["source"] == "template" and "rejected" in body["fallback_reason"]
+    _, summary = handle_request(store, "GET", "/v1/datasets/m/summary", {})
+    true_figure = f"{summary['lost_revenue']['value']:,.0f}"
+    text = " ".join(x["text"] for x in body["sentences"])
+    assert true_figure in text and f"9{true_figure}" not in text  # the invented figure is gone
+
+
+def test_fallbacks_are_not_cached() -> None:
+    attempts = {"n": 0}
+
+    def flaky(_system: str, user: str) -> str:
+        attempts["n"] += 1
+        if attempts["n"] <= 2:  # the first request fails on both tries
+            return _model_text(user, bad=True)
+        return _model_text(user)
+
+    store = _model_store(flaky)
+    _, first = handle_request(store, "GET", "/v1/datasets/m/explanation", {})
+    _, second = handle_request(store, "GET", "/v1/datasets/m/explanation", {})
+    assert first["source"] == "template" and second["source"] == "llm"
+
+
+def test_cached_explanation_is_not_reused_when_the_data_changes() -> None:
+    calls: list[str] = []
+
+    def model(_system: str, user: str) -> str:
+        calls.append(user)
+        return _model_text(user)
+
+    store = _model_store(model)
+    path = "/v1/datasets/m/explanation"
+    _, before = handle_request(store, "GET", path, {})
+    cfg = SimConfig(seed=9, n_stores=2, n_skus=12, n_days=90, tier=2)  # same id, different data
+    store.add(Dataset("m", "m", True, 2, simulate(cfg).observations))
+    _, after = handle_request(store, "GET", path, {})
+    assert len(calls) == 2 and after["sentences"] != before["sentences"]
+
+
+class FakeClock:
+    def __init__(self) -> None:
+        self.now = 1000.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+def test_a_failed_model_call_pauses_the_model_for_a_minute() -> None:
+    calls: list[str] = []
+    state = {"fail": True}
+
+    def model(_system: str, user: str) -> str:
+        calls.append(user)
+        if state["fail"]:
+            raise OSError("HTTP 429 from the model provider: slow down")
+        return _model_text(user)
+
+    clock = FakeClock()
+    store = _model_store(model)
+    store.clock = clock
+    path = "/v1/datasets/m/explanation"
+    _, first = handle_request(store, "GET", path, {})
+    assert first["source"] == "template" and "HTTP 429" in first["fallback_reason"] and len(calls) == 1
+    clock.now += 10
+    _, paused = handle_request(store, "GET", path, {})
+    assert len(calls) == 1  # not retried while paused
+    assert paused["source"] == "template" and "paused for 50s" in paused["fallback_reason"]
+    state["fail"] = False
+    clock.now += 51  # the minute is over
+    _, again = handle_request(store, "GET", path, {})
+    assert len(calls) == 2 and again["source"] == "llm" and again["fallback_reason"] is None
+
+
+def test_a_cached_model_explanation_is_still_served_during_a_pause() -> None:
+    store = _model_store(lambda _s, u: _model_text(u))
+    path = "/v1/datasets/m/explanation"
+    _, good = handle_request(store, "GET", path, {})
+    store.explain_paused_until = store.clock() + 100
+    _, during = handle_request(store, "GET", path, {})
+    assert during == good and during["source"] == "llm"
+
+
+def test_a_rejected_model_answer_does_not_pause_the_model() -> None:
+    calls: list[int] = []
+
+    def liar(_system: str, user: str) -> str:
+        calls.append(1)
+        return _model_text(user, bad=True)
+
+    store = _model_store(liar)
+    path = "/v1/datasets/m/explanation"
+    handle_request(store, "GET", path, {})
+    first_calls = len(calls)
+    handle_request(store, "GET", path, {})
+    assert len(calls) == 2 * first_calls  # called again: only a failed call (error) pauses

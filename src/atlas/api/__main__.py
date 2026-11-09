@@ -12,6 +12,7 @@ from atlas.api.demo import demo_store
 from atlas.api.server import serve
 from atlas.api.service import handle_request
 from atlas.api.static import WEB_DIR_DEFAULT
+from atlas.explain.llm import completer_from_env
 
 
 def export_fixtures(store, out_dir: Path) -> list[Path]:
@@ -27,6 +28,7 @@ def export_fixtures(store, out_dir: Path) -> list[Path]:
         "quality": f"{base}/quality",
         "summary": f"{base}/summary",
         "leakage": f"{base}/leakage",
+        "explanation": f"{base}/explanation",
         "timeseries_week": f"{base}/timeseries",
         "opportunities_top20": f"{base}/opportunities",
         "opportunity_detail": f"{base}/opportunities/{first['store_id']}/{first['sku_id']}",
@@ -52,6 +54,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--no-web", action="store_true", help="serve the API only (no web UI)")
     parser.add_argument("--data-dir", type=Path, default=None,
                         help="persist and reload uploaded datasets here (e.g. data/store)")
+    parser.add_argument("--explain-model", default=None, metavar="MODEL",
+                        help="let a language model write /explanation (provider and key from the "
+                             "environment: ANTHROPIC_API_KEY, or ATLAS_LLM_BASE_URL + ATLAS_LLM_API_KEY); "
+                             "off by default. Sends aggregates and top store/SKU ids to the provider")
     parser.add_argument("--seed", type=int, default=None)
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8000)
@@ -61,6 +67,13 @@ def main(argv: list[str] | None = None) -> int:
     if not args.no_demo and args.config is None:
         parser.error("--config is required unless --no-demo is given")
     store = demo_store(None if args.no_demo else args.config, args.seed, args.data_dir)
+    if args.explain_model:
+        try:
+            store.explain_complete = completer_from_env(args.explain_model)
+        except ValueError as err:
+            parser.error(str(err))
+        print(f"explanations: written by {args.explain_model}, checked sentence by sentence; "
+              "aggregates and top store/SKU ids are sent to the provider")
     if args.export_fixtures is not None and not store.all():
         parser.error("nothing to export: no datasets loaded")
     if args.export_fixtures is not None:

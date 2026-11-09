@@ -152,13 +152,19 @@ export async function main(env) {
       mount(els.app, h("p", { class: "muted", role: "status" }, "Loading…"));
       const id = state.datasetId;
       let node;
+      let slot = null;
       if (route.name === "overview") {
         const [summary, series, leakage] = await Promise.all([
           api.summary(id, state.method),
           api.timeseries(id, state.method, state.granularity),
           api.leakage(id, state.method),
         ]);
-        node = views.overview({ summary, series, leakage, granularity: state.granularity, onGranularity: (g) => { state.granularity = g; render(); } });
+        slot = h(
+          "div",
+          { class: "explanation-slot", "aria-live": "polite" },
+          h("p", { class: "muted small", role: "status" }, "Writing the plain-language summary…"),
+        );
+        node = views.overview({ summary, series, leakage, slot, granularity: state.granularity, onGranularity: (g) => { state.granularity = g; render(); } });
       } else if (route.name === "opportunities") {
         const query = { method: state.method, sort: state.opp.sort, store_id: state.opp.store_id, sku_id: state.opp.sku_id, limit: PAGE_SIZE, offset: state.opp.offset };
         const list = await api.opportunities(id, query);
@@ -173,6 +179,16 @@ export async function main(env) {
         node = views.detail({ detail, onBack: () => env.setHash("opportunities") });
       }
       if (my === token) mount(els.app, node);
+      if (slot && my === token) {
+        // Supplementary and possibly slow (a language model may write it): the page is already
+        // showing, so fill the slot afterwards; if it fails the overview simply goes without it.
+        try {
+          const explanation = await api.explanation(id);
+          if (my === token) mount(slot, views.explanationCard(explanation));
+        } catch {
+          if (my === token) mount(slot);
+        }
+      }
     } catch (err) {
       if (my === token) showError(err);
     }

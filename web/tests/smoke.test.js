@@ -12,6 +12,7 @@ const FX = {
   quality: fixture("quality"),
   summary: fixture("summary"),
   leakage: fixture("leakage"),
+  explanation: fixture("explanation"),
   timeseries: fixture("timeseries_week"),
   opportunities: fixture("opportunities_top20"),
   detail: fixture("opportunity_detail"),
@@ -35,6 +36,7 @@ function makeEnv({ datasets = FX.datasets, overrides = {} } = {}) {
     if (path.endsWith("/quality")) return reply(200, FX.quality);
     if (path.endsWith("/summary")) return reply(200, FX.summary);
     if (path.endsWith("/leakage")) return reply(200, FX.leakage);
+    if (path.endsWith("/explanation")) return reply(200, FX.explanation);
     if (path.endsWith("/timeseries")) return reply(200, FX.timeseries);
     if (path.endsWith("/opportunities")) return reply(200, FX.opportunities);
     if (path.includes("/opportunities/")) return reply(200, FX.detail);
@@ -236,4 +238,86 @@ test("API and network failures become a readable banner", async () => {
   offline.fetch = async () => { throw new TypeError("fetch failed"); };
   await main(offline);
   assert.match(el(offline, "banner").textContent, /Cannot reach the Atlas API/);
+});
+
+test("overview opens with a plain-language summary that shows its citations and facts", async () => {
+  const env = makeEnv();
+  await main(env);
+  const app = el(env, "app");
+  const hasClass = (name) => (n) => (n.attrs.class ?? "").split(" ").includes(name);
+  const [card] = findAll(app, hasClass("explanation"));
+  assert.match(card.textContent, /In plain language/);
+  assert.match(card.textContent, /This is simulated data/);
+  assert.equal(findAll(card, hasClass("ex-sentence")).length, FX.explanation.sentences.length);
+  assert.match(card.textContent, /\[F2, F3, F5, F6, F7, F8\]/); // citations are visible and ordered
+  assert.match(card.textContent, /not by a language model/);
+  assert.equal(byTag(card, "tr").length, FX.explanation.facts.length);
+  assert.match(card.textContent, /Facts behind this summary/);
+  const rows = byTag(card, "tr");
+  assert.equal(rows.filter((r) => r.textContent.includes("(estimate)")).length, FX.explanation.facts.filter((f) => f.estimate).length);
+  const shareRow = rows.find((r) => r.textContent.includes("estimated loss as a share"));
+  assert.match(shareRow.textContent, /6\.3%/); // shares are shown as percentages, not raw fractions
+  assert.doesNotMatch(shareRow.textContent, /0\.06/);
+  assert.match(card.textContent, /not assessed, and are not counted as zero/);
+  assert.ok(env.calls.some((c) => c.includes("/explanation")));
+});
+
+test("a failing explanation request does not break the overview", async () => {
+  const env = makeEnv({ overrides: { "/explanation": (_u, _o, reply) => reply(500, { error: { code: "internal_error", message: "ex boom" } }) } });
+  await main(env);
+  const app = el(env, "app");
+  assert.match(app.textContent, /Lost revenue \(estimate\)/);
+  assert.doesNotMatch(app.textContent, /In plain language/);
+  assert.doesNotMatch(app.textContent, /Writing the plain-language summary/); // no placeholder left behind
+  assert.equal(el(env, "banner").textContent, "");
+});
+
+test("explanation text is rendered as text, never as markup", async () => {
+  const hostile = structuredClone(FX.explanation);
+  hostile.sentences[0].text = "<img src=x onerror=alert(1)> estimated";
+  hostile.facts[0].note = "<script>alert(1)</script>";
+  const env = makeEnv({ overrides: { "/explanation": (_u, _o, reply) => reply(200, hostile) } });
+  await main(env);
+  const app = el(env, "app");
+  assert.equal(byTag(app, "img").length, 0);
+  assert.equal(byTag(app, "script").length, 0);
+  assert.match(app.textContent, /<img src=x onerror=alert\(1\)> estimated/);
+});
+
+test("the summary says so when a language model wrote it", async () => {
+  const llm = { ...structuredClone(FX.explanation), source: "llm" };
+  const env = makeEnv({ overrides: { "/explanation": (_u, _o, reply) => reply(200, llm) } });
+  await main(env);
+  assert.match(el(env, "app").textContent, /Written with a language model; every sentence was checked/);
+  assert.doesNotMatch(el(env, "app").textContent, /not by a language model/);
+});
+
+test("the overview shows before the summary arrives, then the summary fills in", async () => {
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  const env = makeEnv({ overrides: { "/explanation": async (_u, _o, reply) => { await gate; return reply(200, FX.explanation); } } });
+  const done = main(env);
+  const app = el(env, "app");
+  for (let i = 0; i < 50 && !/Lost revenue \(estimate\)/.test(app.textContent); i++) await new Promise((r) => setImmediate(r));
+  assert.match(app.textContent, /Lost revenue \(estimate\)/); // the page is already usable
+  assert.match(app.textContent, /Writing the plain-language summary/);
+  assert.doesNotMatch(app.textContent, /In plain language/);
+  release();
+  await done;
+  assert.match(app.textContent, /In plain language/);
+  assert.doesNotMatch(app.textContent, /Writing the plain-language summary/);
+});
+
+test("moving to another page while the summary is pending leaves that page untouched", async () => {
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  const env = makeEnv({ overrides: { "/explanation": async (_u, _o, reply) => { await gate; return reply(200, FX.explanation); } } });
+  const done = main(env);
+  const app = el(env, "app");
+  for (let i = 0; i < 50 && !/Writing the plain-language summary/.test(app.textContent); i++) await new Promise((r) => setImmediate(r));
+  env.setHash("opportunities"); // the user moves on while the summary is still being written
+  await env.pending;
+  release();
+  await done;
+  assert.doesNotMatch(app.textContent, /In plain language/);
 });

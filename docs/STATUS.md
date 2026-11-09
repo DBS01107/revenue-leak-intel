@@ -63,7 +63,7 @@ The draft product story describes a chain-wide Monday dashboard. Honest mapping:
 | "What should I do tomorrow" actions | Suggested actions exist as text only; no quantified recommendation engine |
 | Forecast with a confidence figure | **Not built** |
 | Weekly "what changed" alerts | Experimental, not served (D26) |
-| Gen AI and RAG | **Initial version built, not yet in the API or web UI** (D29). A checker makes sure every sentence cites facts and uses no number they lack; a language model is optional and off by default (its network call has not been run yet). The docs search returns passages, not generated answers |
+| Gen AI and RAG | **Initial version built; the API serves a cited summary (`/explanation`) and the Overview shows it** (D29, D30, D31). Default wording is a fixed template; a language model can write it instead (opt-in, off by default). Every sentence is checked against the facts either way. A real model (gpt-oss-120b) has produced text that passed the checks once, on one demo dataset; after reading two real answers we made the checks stricter (one had pinned a combined share on a single item). The checks catch the misreadings we have seen, not every possible one, so model-written text carries its source label and the fixed template remains the default. The docs search returns passages, not generated answers |
 
 ## When this page changes
 
