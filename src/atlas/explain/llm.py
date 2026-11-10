@@ -259,6 +259,8 @@ def explain(
     fall back to the template on any failure; the result says which writer produced it."""
     facts, keys = collect_facts(get, dataset_id, top)
     reason: str | None = None
+    rejected: list[list[str]] = []
+    outputs: list[str] = []
     if complete is not None:
         base = facts_prompt(facts)
         prompt = base
@@ -273,7 +275,10 @@ def explain(
             sentences = [parse_cites(ln) for ln in lines]
             problems = verify(sentences, facts)
             if not problems:
-                return Explanation(sentences, facts, "llm", attempts=attempt)
+                return Explanation(sentences, facts, "llm", attempts=attempt, attempt_problems=rejected,
+                                   attempt_outputs=outputs)
+            rejected.append(list(problems))
+            outputs.append(text)
             reason = (
                 f"model output rejected after {attempt} attempt(s): "
                 + "; ".join(problems[:3]) + "; template used"
@@ -283,4 +288,4 @@ def explain(
     own_problems = verify(sentences, facts)
     if own_problems:
         raise AssertionError(f"template explanation failed verification: {own_problems}")
-    return Explanation(sentences, facts, "template", reason)
+    return Explanation(sentences, facts, "template", reason, attempt_problems=rejected, attempt_outputs=outputs)

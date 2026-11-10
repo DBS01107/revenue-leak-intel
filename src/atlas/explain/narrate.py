@@ -16,6 +16,11 @@ class Explanation:
     fallback_reason: str | None = None
     problems: list[str] = field(default_factory=list)
     attempts: int = 0  # model attempts that produced this text (0 for the template)
+    # Problems the verifier found in each rejected model attempt (one list per rejected attempt),
+    # kept even when a later attempt passed, so a retry that "worked" still shows what it fixed.
+    attempt_problems: list[list[str]] = field(default_factory=list)
+    # The raw text of each rejected attempt, same order (shown by render() only on a fallback).
+    attempt_outputs: list[str] = field(default_factory=list)
 
 
 def _money(v: float) -> str:
@@ -99,6 +104,11 @@ def template_sentences(facts: list[Fact], keys: dict[str, str]) -> list[Sentence
 def render(expl: Explanation) -> str:
     lines = [f"{s.text} [{', '.join(sorted(s.cites, key=lambda c: int(c[1:])))}]" for s in expl.sentences]
     lines.append("")
+    for n, found in enumerate(expl.attempt_problems, start=1):
+        lines.append(f"(attempt {n} rejected: {'; '.join(found)})")
+        if expl.source == "template" and n <= len(expl.attempt_outputs):
+            raw = " / ".join(expl.attempt_outputs[n - 1].split("\n"))
+            lines.append(f"(attempt {n} output: {raw[:500]}{'...' if len(raw) > 500 else ''})")
     note = f"; model attempts: {expl.attempts}" if expl.source == "llm" else ""
     lines.append(f"(source: {expl.source}{note}" + (f"; {expl.fallback_reason}" if expl.fallback_reason else "") + ")")
     lines.append("Facts:")

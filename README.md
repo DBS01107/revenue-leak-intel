@@ -80,6 +80,7 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the module map and rules.
 | `src/atlas/api/` | Service layer, uncertainty policy, stdlib HTTP server |
 | `api/openapi.yaml`, `api/fixtures/` | The API contract and example responses |
 | `web/` | Zero-build web UI (plain ES modules) |
+| `frontend/` | Planned: React + TypeScript product front end, generated from [docs/BOLT_PROMPT.md](docs/BOLT_PROMPT.md) and then integrated (not in the repo yet) |
 | `configs/` | Simulator scenario configs |
 | `docs/` | Architecture, decisions, findings, API quickstart, partner data request, dataset assessment |
 | `tests/` | pytest suite |
@@ -108,6 +109,7 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the module map and rules.
 - [docs/STATUS.md](docs/STATUS.md): plain-language page on what is validated and what is not
 - [docs/DATASET_ASSESSMENT.md](docs/DATASET_ASSESSMENT.md): public datasets for the benchmark track (what is verified, what is not)
 - [web/README.md](web/README.md): the web UI
+- [docs/BOLT_PROMPT.md](docs/BOLT_PROMPT.md): the brief and phase prompts for generating the new front end
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to contribute
 
 ## License

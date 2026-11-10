@@ -85,7 +85,7 @@ def collect_facts(get: Getter, dataset_id: str, top: int = 3) -> tuple[list[Fact
     b.add("units", "units", summary["lost_units"]["value"], "estimated units not sold", src, True,
           says=r"\bunits?\b")
     b.add("flagged", "count", summary["flagged_days"], "store-SKU days flagged as out of stock", src,
-          says=r"\bdays?\b")
+          says=r"store[- ]?SKU[- ]days?")  # 7,582 store-SKU days is not "7,582 days" in a 365-day year
     b.add("n_stock", "count", summary["series_with_stockouts"], "store-SKUs with a stockout", src)
     b.add("n_series", "count", summary["series_count"], "store-SKUs in the data", src)
     potential = summary["observed_revenue"] + lost["value"]

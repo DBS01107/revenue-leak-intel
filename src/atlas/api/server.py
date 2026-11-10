@@ -61,6 +61,8 @@ def make_handler(
             self.send_header("Access-Control-Allow-Origin", "*")
             self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
             self.send_header("Access-Control-Allow-Headers", "Content-Type")
+            # Chrome asks this before a page served from the internet may call a local server.
+            self.send_header("Access-Control-Allow-Private-Network", "true")
             self.end_headers()
 
         def log_message(self, fmt: str, *args: object) -> None:

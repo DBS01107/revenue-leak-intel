@@ -1,0 +1,184 @@
+{
+  "dataset_id": "demo-baseline",
+  "mechanism": "stockout",
+  "method": {
+    "method_id": "covariate_cond",
+    "version": "1"
+  },
+  "by": "store",
+  "sort": "lost_revenue",
+  "total": 5,
+  "limit": 20,
+  "offset": 0,
+  "items": [
+    {
+      "id": "S002",
+      "series_count": 50,
+      "series_with_stockouts": 46,
+      "flagged_days": 1692,
+      "observed_revenue": 436049.61,
+      "lost_units": {
+        "value": 1954.61,
+        "sd": 207.22,
+        "lower": 1613.76,
+        "upper": 2295.46,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "lost_revenue": {
+        "value": 35064.59,
+        "sd": 3818.0,
+        "lower": 28784.54,
+        "upper": 41344.63,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "lost_margin": {
+        "value": 9452.29,
+        "sd": 1034.18,
+        "lower": 7751.21,
+        "upper": 11153.37,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "share_of_lost_revenue": 0.3022,
+      "rank": 1
+    },
+    {
+      "id": "S004",
+      "series_count": 50,
+      "series_with_stockouts": 47,
+      "flagged_days": 1432,
+      "observed_revenue": 326188.07,
+      "lost_units": {
+        "value": 1454.11,
+        "sd": 159.17,
+        "lower": 1192.3,
+        "upper": 1715.93,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "lost_revenue": {
+        "value": 26050.91,
+        "sd": 2907.44,
+        "lower": 21268.6,
+        "upper": 30833.21,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "lost_margin": {
+        "value": 7231.27,
+        "sd": 812.2,
+        "lower": 5895.33,
+        "upper": 8567.22,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "share_of_lost_revenue": 0.2245,
+      "rank": 2
+    },
+    {
+      "id": "S001",
+      "series_count": 50,
+      "series_with_stockouts": 48,
+      "flagged_days": 1183,
+      "observed_revenue": 407478.0,
+      "lost_units": {
+        "value": 1234.73,
+        "sd": 135.02,
+        "lower": 1012.63,
+        "upper": 1456.83,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "lost_revenue": {
+        "value": 19974.72,
+        "sd": 2262.63,
+        "lower": 16253.02,
+        "upper": 23696.42,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "lost_margin": {
+        "value": 5906.89,
+        "sd": 670.57,
+        "lower": 4803.9,
+        "upper": 7009.89,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "share_of_lost_revenue": 0.1722,
+      "rank": 3
+    },
+    {
+      "id": "S003",
+      "series_count": 50,
+      "series_with_stockouts": 48,
+      "flagged_days": 1724,
+      "observed_revenue": 235377.24,
+      "lost_units": {
+        "value": 942.2,
+        "sd": 103.73,
+        "lower": 771.58,
+        "upper": 1112.82,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "lost_revenue": {
+        "value": 18946.63,
+        "sd": 2172.2,
+        "lower": 15373.67,
+        "upper": 22519.58,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "lost_margin": {
+        "value": 5470.87,
+        "sd": 631.83,
+        "lower": 4431.59,
+        "upper": 6510.14,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "share_of_lost_revenue": 0.1633,
+      "rank": 4
+    },
+    {
+      "id": "S005",
+      "series_count": 50,
+      "series_with_stockouts": 44,
+      "flagged_days": 1551,
+      "observed_revenue": 325153.37,
+      "lost_units": {
+        "value": 1063.31,
+        "sd": 116.32,
+        "lower": 871.98,
+        "upper": 1254.65,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "lost_revenue": {
+        "value": 15990.14,
+        "sd": 1801.89,
+        "lower": 13026.3,
+        "upper": 18953.99,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "lost_margin": {
+        "value": 4707.96,
+        "sd": 536.63,
+        "lower": 3825.29,
+        "upper": 5590.63,
+        "interval_level": 0.9,
+        "interval_basis": "normal_provisional"
+      },
+      "share_of_lost_revenue": 0.1378,
+      "rank": 5
+    }
+  ],
+  "caveats": [
+    "Synthetic data: figures are not real-world revenue impact.",
+    "Lost revenue is an estimate of demand that went unserved because stock ran out; it is not a measured quantity."
+  ]
+}

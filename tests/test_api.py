@@ -54,6 +54,7 @@ def _valid(path_in_spec: str, body: dict) -> list[str]:
         (f"{BASE}/explanation", "/v1/datasets/{dataset_id}/explanation"),
         (f"{BASE}/timeseries", "/v1/datasets/{dataset_id}/timeseries"),
         (f"{BASE}/opportunities", "/v1/datasets/{dataset_id}/opportunities"),
+        (f"{BASE}/breakdown", "/v1/datasets/{dataset_id}/breakdown"),
     ],
 )
 def test_responses_match_the_openapi_contract(path: str, spec_path: str) -> None:
@@ -396,6 +397,8 @@ def test_every_example_response_conforms_to_the_spec() -> None:
         "explanation": "/v1/datasets/{dataset_id}/explanation",
         "timeseries_week": "/v1/datasets/{dataset_id}/timeseries",
         "opportunities_top20": "/v1/datasets/{dataset_id}/opportunities",
+        "breakdown_store": "/v1/datasets/{dataset_id}/breakdown",
+        "breakdown_sku": "/v1/datasets/{dataset_id}/breakdown",
         "opportunity_detail": "/v1/datasets/{dataset_id}/opportunities/{store_id}/{sku_id}",
     }
     for name, spec_path in paths.items():
@@ -813,3 +816,54 @@ def test_a_rejected_model_answer_does_not_pause_the_model() -> None:
     first_calls = len(calls)
     handle_request(store, "GET", path, {})
     assert len(calls) == 2 * first_calls  # called again: only a failed call (error) pauses
+
+
+# ------------------------------------------------------------------ breakdown by store / SKU (0.5)
+def test_breakdown_groups_add_up_to_the_headline_and_shares_to_one() -> None:
+    _, head = _get(f"{BASE}/summary")
+    for by in ("store", "sku"):
+        status, body = _get(f"{BASE}/breakdown", by=by, limit="500")
+        assert status == 200 and body["by"] == by and body["mechanism"] == "stockout"
+        values = [i["lost_revenue"]["value"] for i in body["items"]]
+        assert sum(values) == pytest.approx(head["lost_revenue"]["value"], abs=0.05 * len(values))
+        assert sum(i["share_of_lost_revenue"] for i in body["items"]) == pytest.approx(1.0, abs=1e-3)
+        assert sum(i["flagged_days"] for i in body["items"]) == head["flagged_days"]
+        assert body["total"] == len(body["items"])
+        assert sum(i["series_with_stockouts"] for i in body["items"]) == head["series_with_stockouts"]
+        assert sum(i["series_count"] for i in body["items"]) == head["series_count"]
+        _, info = _get(BASE)
+        assert body["total"] == info["n_stores" if by == "store" else "n_skus"]
+        assert head["lost_margin"] is not None  # the demo is tier 3, so margin must be served per group too
+        margins = [i["lost_margin"]["value"] for i in body["items"]]
+        assert sum(margins) == pytest.approx(head["lost_margin"]["value"], abs=0.05 * len(margins))
+
+
+def test_breakdown_is_ranked_paginated_and_filterable() -> None:
+    _, full = _get(f"{BASE}/breakdown", by="sku", limit="500")
+    values = [i["lost_revenue"]["value"] for i in full["items"]]
+    assert values == sorted(values, reverse=True)
+    assert [i["rank"] for i in full["items"]] == list(range(1, len(values) + 1))
+    _, page = _get(f"{BASE}/breakdown", by="sku", limit="2", offset="1")
+    assert [i["id"] for i in page["items"]] == [i["id"] for i in full["items"][1:3]]
+    assert page["items"][0]["rank"] == 2 and page["total"] == full["total"]
+    store_id, _ = _first_series()
+    _, one = _get(f"{BASE}/breakdown", by="store", store_id=store_id)
+    assert [i["id"] for i in one["items"]] == [store_id]
+    _, days = _get(f"{BASE}/breakdown", by="store", sort="flagged_days")
+    counts = [i["flagged_days"] for i in days["items"]]
+    assert counts == sorted(counts, reverse=True)
+
+
+def test_breakdown_series_counts_and_errors() -> None:
+    _, body = _get(f"{BASE}/breakdown", by="store")
+    top = body["items"][0]
+    assert 0 < top["series_with_stockouts"] <= top["series_count"]
+    assert _get(f"{BASE}/breakdown")[1]["by"] == "store"  # the documented default
+    assert _get(f"{BASE}/breakdown", by="region")[0] == 400
+    assert _get(f"{BASE}/breakdown", sort="lost_units")[0] == 400
+    assert _get("/v1/datasets/nope/breakdown")[0] == 404
+    store = DatasetStore()
+    obs = simulate(UP_CFG).observations.drop(columns=["on_hand_end_of_day"])
+    store.add(Dataset("t1", "tier one", True, 1, obs))
+    status, err = handle_request(store, "GET", "/v1/datasets/t1/breakdown", {})
+    assert status == 422 and err["error"]["code"] == "tier_insufficient"

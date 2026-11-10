@@ -35,7 +35,7 @@ from atlas.explain import explain as build_explanation
 from atlas.explain.llm import Completer
 from atlas.ingest import MappingError, apply_mapping, sniff_delimiter, suggest_mapping
 
-API_VERSION = "0.4.0"
+API_VERSION = "0.5.0"
 DEFAULT_METHOD = "covariate_cond"
 
 METHOD_INFO: dict[str, dict] = {
@@ -620,6 +620,64 @@ def opportunity_detail(ds: Dataset, q: dict, store_id: str, sku_id: str) -> dict
     }
 
 
+_BREAKDOWN_SORTS = {"lost_revenue": "lost_revenue_value", "flagged_days": "flagged_days"}
+
+
+def breakdown(ds: Dataset, q: dict) -> dict:
+    """Lost revenue summed per store or per SKU (the drill-down between the headline and a store-SKU).
+
+    Every group's interval is built the same way as the headline's (independent daily errors,
+    same provisional policy), so group figures and the headline are comparable. A group with no
+    flagged day is listed with a loss of 0: stockouts are measured for it, unlike the causes
+    that are not assessed.
+    """
+    method = _param(q, "method", DEFAULT_METHOD)
+    by = _param(q, "by", "store", allowed=("store", "sku"))
+    sort = _param(q, "sort", "lost_revenue", allowed=tuple(_BREAKDOWN_SORTS))
+    limit = _int_param(q, "limit", 50, 1, 500)
+    offset = _int_param(q, "offset", 0, 0, 10**9)
+    df = _filter(ds.estimates(method), q)
+    key = "store_id" if by == "store" else "sku_id"
+    total_lost = float(df["est_lost_revenue"].sum())
+    rows = []
+    for group_id, g in df.groupby(key, sort=True):
+        revenue = _sum_estimate(g, "est_lost_revenue", "sd_revenue")
+        hit = g[g["flagged"].astype(bool)]
+        rows.append(
+            {
+                "id": str(group_id),
+                "series_count": int(g[["store_id", "sku_id"]].drop_duplicates().shape[0]),
+                "series_with_stockouts": int(hit[["store_id", "sku_id"]].drop_duplicates().shape[0]),
+                "flagged_days": int(g["flagged"].sum()),
+                "observed_revenue": round(float(g["net_revenue"].sum()), 2),
+                "lost_units": _sum_estimate(g, "est_lost_units", "est_lost_sd"),
+                "lost_revenue": revenue,
+                "lost_margin": _margin_estimate(g),
+                "share_of_lost_revenue": round(revenue["value"] / total_lost, 4) if total_lost > 0 else None,
+                "lost_revenue_value": revenue["value"],
+            }
+        )
+    sort_key = _BREAKDOWN_SORTS[sort]
+    rows.sort(key=lambda r: (-r[sort_key], r["id"]))
+    items = []
+    for i, r in enumerate(rows[offset : offset + limit]):
+        item = {k: v for k, v in r.items() if k != "lost_revenue_value"}
+        item["rank"] = offset + i + 1
+        items.append(item)
+    return {
+        "dataset_id": ds.dataset_id,
+        "mechanism": "stockout",
+        "method": _method_ref(method),
+        "by": by,
+        "sort": sort,
+        "total": len(rows),
+        "limit": limit,
+        "offset": offset,
+        "items": items,
+        "caveats": _caveats(ds),
+    }
+
+
 # ---------------------------------------------------------------- param helpers
 def _param(q: dict, name: str, default: str, allowed: tuple[str, ...] | None = None) -> str:
     val = q.get(name, [default])[0]
@@ -735,6 +793,7 @@ _ROUTES: list[tuple[re.Pattern[str], str, tuple[str, ...]]] = [
     (re.compile(rf"^/v1/datasets/{_ID}/leakage$"), "leakage", ("GET",)),
     (re.compile(rf"^/v1/datasets/{_ID}/explanation$"), "explanation", ("GET",)),
     (re.compile(rf"^/v1/datasets/{_ID}/timeseries$"), "timeseries", ("GET",)),
+    (re.compile(rf"^/v1/datasets/{_ID}/breakdown$"), "breakdown", ("GET",)),
     (re.compile(rf"^/v1/datasets/{_ID}/opportunities$"), "opportunities", ("GET",)),
     (
         re.compile(rf"^/v1/datasets/{_ID}/opportunities/(?P<store>[^/]+)/(?P<sku>[^/]+)$"),
@@ -748,6 +807,7 @@ _DS_HANDLERS = {
     "summary": summary,
     "leakage": leakage,
     "timeseries": timeseries,
+    "breakdown": breakdown,
     "opportunities": opportunities,
 }
 

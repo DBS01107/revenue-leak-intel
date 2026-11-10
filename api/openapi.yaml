@@ -1,12 +1,13 @@
 openapi: 3.1.0
 info:
   title: Atlas API
-  version: 0.4.0
+  version: 0.5.0
   description: >
     Read-only API for revenue leakage intelligence (decision support only). Version 0.2 quantifies one
     mechanism, stockouts; GET /v1/datasets/{dataset_id}/leakage lists every mechanism with a status.
     A mechanism with status not_assessed was NOT measured, which is not the same as zero. 0.2 is additive:
     0.1 clients keep working. 0.4 adds GET /v1/datasets/{dataset_id}/explanation, also additive.
+    0.5 adds GET /v1/datasets/{dataset_id}/breakdown (lost revenue per store or per SKU), also additive.
     Every estimate is an Estimate object carrying an interval; intervals are PROVISIONAL
     (interval_basis = normal_provisional) and must not be read as guaranteed coverage.
     Responses for synthetic datasets carry is_synthetic = true and must never be presented
@@ -171,6 +172,32 @@ paths:
         "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/Timeseries"}}}}
         "400": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
+  /v1/datasets/{dataset_id}/breakdown:
+    get:
+      summary: Estimated lost revenue summed per store or per SKU
+      description: >
+        The level between the headline and one store-SKU, for drill-downs and store views. Each group's
+        interval is built like the headline's, so figures are comparable. A group with no flagged day has a
+        loss of 0 (stockouts are measured for it). share_of_lost_revenue is the group's point estimate over the
+        total point estimate of the filtered data (null when that total is 0); shares of different groups
+        add to about 1. Only stockouts are covered; other causes are not assessed (see /leakage).
+      operationId: getBreakdown
+      parameters:
+        - $ref: "#/components/parameters/DatasetId"
+        - $ref: "#/components/parameters/Method"
+        - {name: by, in: query, schema: {type: string, enum: [store, sku], default: store}}
+        - {name: sort, in: query, schema: {type: string, enum: [lost_revenue, flagged_days], default: lost_revenue}}
+        - {name: store_id, in: query, schema: {type: string}}
+        - {name: sku_id, in: query, schema: {type: string}}
+        - {name: from, in: query, schema: {type: string, format: date}}
+        - {name: to, in: query, schema: {type: string, format: date}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 500, default: 50}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/Breakdown"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "422": {$ref: "#/components/responses/Error"}
   /v1/datasets/{dataset_id}/opportunities:
     get:
       summary: Ranked store-SKU stockout opportunities
@@ -435,6 +462,35 @@ components:
         limit: {type: integer}
         offset: {type: integer}
         items: {type: array, items: {$ref: "#/components/schemas/Opportunity"}}
+        caveats: {type: array, items: {type: string}}
+    BreakdownItem:
+      type: object
+      required: [rank, id, series_count, series_with_stockouts, flagged_days, observed_revenue, lost_units, lost_revenue, lost_margin, share_of_lost_revenue]
+      properties:
+        rank: {type: integer}
+        id: {type: string, description: "The store id (by=store) or SKU id (by=sku)."}
+        series_count: {type: integer, description: "Store-SKU series in the group."}
+        series_with_stockouts: {type: integer}
+        flagged_days: {type: integer, description: "Store-SKU days flagged as out of stock."}
+        observed_revenue: {type: number}
+        lost_units: {$ref: "#/components/schemas/Estimate"}
+        lost_revenue: {$ref: "#/components/schemas/Estimate"}
+        lost_margin:
+          oneOf: [{$ref: "#/components/schemas/Estimate"}, {type: "null"}]
+        share_of_lost_revenue: {type: [number, "null"]}
+    Breakdown:
+      type: object
+      required: [dataset_id, mechanism, method, by, sort, total, limit, offset, items, caveats]
+      properties:
+        dataset_id: {type: string}
+        mechanism: {type: string}
+        method: {$ref: "#/components/schemas/MethodRef"}
+        by: {type: string, enum: [store, sku]}
+        sort: {type: string}
+        total: {type: integer}
+        limit: {type: integer}
+        offset: {type: integer}
+        items: {type: array, items: {$ref: "#/components/schemas/BreakdownItem"}}
         caveats: {type: array, items: {type: string}}
     DayRecord:
       type: object

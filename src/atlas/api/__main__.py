@@ -30,6 +30,8 @@ def export_fixtures(store, out_dir: Path) -> list[Path]:
         "leakage": f"{base}/leakage",
         "explanation": f"{base}/explanation",
         "timeseries_week": f"{base}/timeseries",
+        "breakdown_store": f"{base}/breakdown",
+        "breakdown_sku": f"{base}/breakdown",
         "opportunities_top20": f"{base}/opportunities",
         "opportunity_detail": f"{base}/opportunities/{first['store_id']}/{first['sku_id']}",
     }
@@ -37,6 +39,10 @@ def export_fixtures(store, out_dir: Path) -> list[Path]:
     written = []
     for name, path in requests.items():
         query = {"limit": ["20"]} if name == "opportunities_top20" else {}
+        if name == "breakdown_sku":
+            query = {"by": ["sku"], "limit": ["20"]}
+        elif name == "breakdown_store":
+            query = {"by": ["store"], "limit": ["20"]}
         status, body = handle_request(store, "GET", path, query)
         if status != 200:
             raise RuntimeError(f"fixture {name} failed: {body}")

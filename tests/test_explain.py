@@ -26,6 +26,7 @@ from atlas.explain import (
     verify,
 )
 from atlas.explain.__main__ import main as explain_main
+from atlas.explain.__main__ import run_many, summarise_runs
 from atlas.explain.__main__ import store_getter as G
 from atlas.explain.facts import display_value
 from atlas.explain.llm import (
@@ -37,7 +38,7 @@ from atlas.explain.llm import (
     facts_prompt,
     openai_compatible_completer,
 )
-from atlas.explain.narrate import Explanation
+from atlas.explain.narrate import Explanation, template_sentences
 from atlas.explain.retrieval import excerpt
 from atlas.explain.verify import parse_cites
 from atlas.simulator import SimConfig, simulate
@@ -972,3 +973,129 @@ def test_cli_shortens_long_passages_at_a_sentence(tmp_path: pathlib.Path) -> Non
     assert shown.rstrip().endswith("...")
     assert "Refund rules are explained here. ..." in shown
     assert len(shown) < 900
+
+
+# ---------------------------------------------------------------- M23: attempt log and repeated runs
+def test_a_repaired_retry_still_shows_what_the_first_attempt_got_wrong() -> None:
+    calls: list[int] = []
+
+    def learns(system: str, user: str) -> str:
+        calls.append(1)
+        return fake_model(system, user, bad_number=len(calls) == 1)
+
+    expl = explain(G(small_store()), "w", complete=learns)
+    assert expl.source == "llm" and expl.attempts == 2
+    assert len(expl.attempt_problems) == 1
+    assert any("is not in the cited facts" in p for p in expl.attempt_problems[0])
+    assert "(attempt 1 rejected:" in render(expl)
+
+
+def test_a_first_attempt_pass_has_no_rejections_and_a_fallback_keeps_every_attempt() -> None:
+    clean = explain(G(small_store()), "w", complete=fake_model)
+    assert clean.attempt_problems == [] and "rejected:" not in render(clean)
+
+    def liar(system: str, user: str) -> str:
+        return fake_model(system, user, bad_number=True)
+
+    fell = explain(G(small_store()), "w", complete=liar)
+    assert fell.source == "template" and len(fell.attempt_problems) == 2
+    assert "(attempt 2 rejected:" in render(fell)
+
+
+def test_summary_counts_passes_attempts_and_rejection_reasons() -> None:
+    store = small_store()
+    outcomes = iter([False, True, False, True, True])  # run 1 passes; run 2 needs a retry; run 3 fails
+
+    def scripted(system: str, user: str) -> str:
+        return fake_model(system, user, bad_number=next(outcomes))
+
+    results = [explain(G(store), "w", complete=scripted) for _ in range(3)]
+    text = summarise_runs(results)
+    assert "2 of 3 runs served model text" in text
+    assert "passed on attempt: 1: 1, 2: 1" in text
+    assert "1 run(s) fell back" in text
+    assert "3 x " in text and "is not in the cited facts" in text  # run 2 attempt 1 + run 3 twice
+
+
+def test_run_many_pauses_between_runs_only() -> None:
+    waits: list[float] = []
+    out = run_many(lambda: explain(G(small_store()), "w"), 3, 12.5, sleep=waits.append)
+    assert len(out) == 3 and waits == [12.5, 12.5]
+    waits.clear()
+    run_many(lambda: explain(G(small_store()), "w"), 1, 12.5, sleep=waits.append)
+    assert waits == []
+
+
+def test_cli_repeat_needs_a_model_and_a_positive_count() -> None:
+    cfg = str(ROOT / "configs" / "baseline.yaml")
+    # The completer is stubbed so that only the count check can stop the second command.
+    for argv in (["--config", cfg, "--repeat", "2"], ["--config", cfg, "--llm-model", "m", "--repeat", "0"]):
+        err = io.StringIO()
+        with mock.patch("atlas.explain.__main__.completer_from_env", return_value=fake_model), \
+                contextlib.redirect_stderr(err), pytest.raises(SystemExit):
+            explain_main(argv)
+        assert "--repeat" in err.getvalue()
+
+
+def test_cli_repeat_prints_each_run_a_summary_and_the_facts_once() -> None:
+    cfg = str(ROOT / "configs" / "baseline.yaml")
+    buf = io.StringIO()
+    with mock.patch("atlas.explain.__main__.completer_from_env", return_value=fake_model), \
+            contextlib.redirect_stdout(buf):
+        code = explain_main(["--config", cfg, "--llm-model", "m", "--repeat", "2", "--pause", "0"])
+    out = buf.getvalue()
+    assert code == 0
+    assert "=== run 1 of 2 ===" in out and "=== run 2 of 2 ===" in out
+    assert "Summary: 2 of 2 runs served model text" in out
+    assert out.count("F1:") == 1  # the facts table is printed once, after the summary
+
+
+# ---------------------------------------------------------------- M24: lessons from the 10-run check
+def test_total_flagged_days_must_be_called_store_sku_days() -> None:
+    """Run 9 of the first 10-run check wrote 'flagged on 7,582 days' in a 365-day dataset."""
+    store = small_store()
+    facts, keys = collect_facts(G(store), "w", 3)
+    flagged = next(f for f in facts if f.id == keys["flagged"])
+    others = [s for s in template_sentences(facts, keys) if keys["flagged"] not in s.cites]
+    n = f"{int(flagged.value):,}"
+    wrong = Sentence(f"Stockouts were flagged on {n} days.", (keys["flagged"],))
+    right = Sentence(f"Stockouts were flagged on {n} store-SKU days.", (keys["flagged"],))
+    assert any("must be described as such" in p for p in verify([*others, wrong], facts))
+    assert verify([*others, right], facts) == []
+    assert verify([*others, Sentence(f"Stockouts were flagged on {n} store-SKU-days.", wrong.cites)], facts) == []
+
+
+def test_space_before_punctuation_is_removed_from_model_lines() -> None:
+    line = "Estimated loss was 1,235 at a 90% level . [F1, F2]"
+    assert parse_cites(line).text == "Estimated loss was 1,235 at a 90% level."
+    assert parse_cites("Four causes - A , B ; C - are open . [F5]").text == "Four causes - A, B; C - are open."
+
+
+def test_a_fallback_shows_the_raw_text_of_each_rejected_attempt_but_a_repair_does_not() -> None:
+    def no_cites(system: str, user: str) -> str:
+        return "Estimated loss is high.\nAnother line with no citation."
+
+    fell = explain(G(small_store()), "w", complete=no_cites)
+    assert fell.source == "template" and len(fell.attempt_outputs) == 2
+    shown = render(fell)
+    assert "(attempt 1 output: Estimated loss is high. / Another line with no citation.)" in shown
+    assert "(attempt 2 output:" in shown
+
+    calls: list[int] = []
+
+    def learns(system: str, user: str) -> str:
+        calls.append(1)
+        return fake_model(system, user, bad_number=len(calls) == 1)
+
+    repaired = explain(G(small_store()), "w", complete=learns)
+    assert repaired.source == "llm" and len(repaired.attempt_outputs) == 1
+    assert "output:" not in render(repaired)
+
+
+def test_a_long_rejected_output_is_cut_in_the_fallback_note() -> None:
+    def rambling(system: str, user: str) -> str:
+        return "word " * 400
+
+    shown = render(explain(G(small_store()), "w", complete=rambling))
+    line = next(ln for ln in shown.splitlines() if ln.startswith("(attempt 1 output:"))
+    assert line.endswith("...)") and len(line) < 560

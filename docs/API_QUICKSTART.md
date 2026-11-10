@@ -24,6 +24,7 @@ Regenerate fixtures after a contract change:
 | `/v1/datasets/{id}/explanation?top=3` | cited plain-language summary of the stockout findings (tier 2+); sentences plus the facts each cites |
 | `/v1/datasets/{id}/summary` | headline cards for the stockout mechanism: lost revenue/units/margin with intervals |
 | `/v1/datasets/{id}/timeseries?granularity=week` | trend chart (observed vs lost revenue) |
+| `/v1/datasets/{id}/breakdown?by=store&sort=&limit=&offset=` (`by=sku` too) | lost revenue per store or per SKU (drill-down level between the headline and one store-SKU) |
 | `/v1/datasets/{id}/opportunities?sort=&limit=&offset=&store_id=&sku_id=` | ranked table |
 | `/v1/datasets/{id}/opportunities/{store}/{sku}` | drill-down: daily series for one store-SKU |
 | `/v1/datasets/{id}/quality` | data-contract validation report |
@@ -61,6 +62,9 @@ export ATLAS_LLM_REASONING_EFFORT=low   # optional; only if the host accepts it
 python -m atlas.explain --config configs/baseline.yaml --llm-model openai/gpt-oss-120b
 python -m atlas.api --config configs/baseline.yaml --explain-model openai/gpt-oss-120b
 
+# Reliability check: 10 runs, a minute apart, then a pass-rate summary and what the verifier rejected
+python -m atlas.explain --config configs/baseline.yaml --llm-model openai/gpt-oss-120b --repeat 10 --pause 60
+
 # Anthropic instead (leave ATLAS_LLM_BASE_URL unset):
 export ANTHROPIC_API_KEY=...
 python -m atlas.explain --config configs/baseline.yaml --llm-model <model name>
@@ -95,6 +99,12 @@ says why it did not. Aggregates and top store/SKU ids are sent to the provider, 
   take several seconds: load this after the rest of the page.
 - The conservative sort is unchanged in behaviour; its description now says what D28 found.
 - `api_version` is `0.4.0`. No field was removed, renamed or re-typed, and no number changed.
+
+### Changes in 0.5.0 (additive)
+
+- New endpoint `/v1/datasets/{id}/breakdown` (`by` = `store` or `sku`, default `store`; `sort` = `lost_revenue` or `flagged_days`; the usual `store_id`, `sku_id`, `from`, `to`, `limit`, `offset`). Each item has the group `id`, `series_count`, `series_with_stockouts`, `flagged_days`, `observed_revenue`, `lost_units`, `lost_revenue` (Estimate), `lost_margin` (null without unit cost) and `share_of_lost_revenue`. Group intervals are built like the headline's, group values add up to the headline (up to rounding), and a group with no flagged day is listed with a loss of 0 (stockouts are measured for it; other causes are still not assessed).
+- Preflight (`OPTIONS`) answers now include `Access-Control-Allow-Private-Network: true`, so a front end served from another origin can reach a server on localhost.
+- `api_version` is `0.5.0`. No field was removed, renamed or re-typed, and no number changed.
 
 ## Rules the UI must follow
 

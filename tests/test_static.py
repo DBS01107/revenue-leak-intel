@@ -90,3 +90,19 @@ def test_app_shell_describes_the_product_as_leakage_intelligence() -> None:
     index = (pathlib.Path(__file__).resolve().parents[1] / "web" / "index.html").read_text(encoding="utf-8")
     assert "revenue leakage intelligence" in index
     assert "stockout revenue intelligence" not in index
+
+
+def test_preflight_allows_a_page_on_the_internet_to_reach_a_local_server() -> None:
+    store = DatasetStore()
+    server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(store, None))
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        req = urllib.request.Request(f"http://127.0.0.1:{server.server_address[1]}/v1/datasets", method="OPTIONS")
+        with urllib.request.urlopen(req) as resp:
+            assert resp.status == 204
+            assert resp.headers["Access-Control-Allow-Origin"] == "*"
+            assert resp.headers["Access-Control-Allow-Private-Network"] == "true"
+    finally:
+        server.shutdown()
+        server.server_close()

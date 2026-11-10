@@ -27,7 +27,8 @@ def parse_cites(line: str) -> Sentence:
     ids: list[str] = []
     for group in CITE.findall(line):
         ids.extend(part.strip() for part in group.split(","))
-    return Sentence(CITE.sub("", line).strip(), tuple(dict.fromkeys(ids)))
+    text = re.sub(r"\s+([.,;:!?])", r"\1", CITE.sub("", line).strip())  # models leave "level ." behind
+    return Sentence(text, tuple(dict.fromkeys(ids)))
 
 
 def _decimals(token: str) -> int:
