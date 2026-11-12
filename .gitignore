@@ -8,4 +8,4 @@ data/
 .env
 data/
 workflow_narrative.txt
-
+**/node_modules/

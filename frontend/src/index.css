@@ -1,0 +1,125 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #FAFAF9;
+  --surface: #FFFFFF;
+  --subtle: #F5F5F4;
+  --border: #E7E5E4;
+  --border-strong: #D6D3D1;
+  --text: #1C1917;
+  --muted: #78716C;
+  --accent: #1D4ED8;
+  --accent-soft: #EFF4FF;
+  --loss: #B42318;
+  --loss-soft: #FEF3F2;
+  --good: #067647;
+  --good-soft: #ECFDF3;
+  --warn: #B54708;
+  --warn-soft: #FFFAEB;
+  --pop-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+  color-scheme: light;
+}
+
+html.dark {
+  --bg: #0B0B0C;
+  --surface: #131315;
+  --subtle: #1A1A1D;
+  --border: #26262A;
+  --border-strong: #35353B;
+  --text: #ECECEE;
+  --muted: #8E8E96;
+  --accent: #6C93FF;
+  --accent-soft: #16203A;
+  --loss: #F97066;
+  --loss-soft: #2A1514;
+  --good: #47CD89;
+  --good-soft: #10231A;
+  --warn: #FDB022;
+  --warn-soft: #2A2010;
+  --pop-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: "Geist", "Inter", system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-subtle: var(--subtle);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-loss: var(--loss);
+  --color-loss-soft: var(--loss-soft);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --shadow-pop: var(--pop-shadow);
+}
+
+body {
+  @apply bg-bg font-sans text-text antialiased;
+  transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--subtle);
+}
+
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(90deg, transparent, var(--border), transparent);
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  opacity: 0.5;
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+
+.animate-fade-up {
+  animation: fade-up 160ms ease-out both;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
